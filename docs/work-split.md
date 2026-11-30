@@ -549,3 +549,9 @@ npm run dev:session 테스터
 - 신규 테이블 `note_comments`·`note_favorites`, 마이그레이션 `0015_silent_toad`.
 - **운영 DB에 `node scripts/apply-note-comments.mjs`를 먼저 적용한 뒤에 main에 합치고 배포한다.** 순서가 바뀌면 사이드바가 없는 테이블을 읽어 모든 화면이 실패한다.
 - 액션 `lib/actions/comments.ts`, 권한은 `requireNoteAccess`. 실제 DB 경로는 검증하지 않았다.
+
+## 2026-11-30 운영 적용 · 검증
+
+- `0015_silent_toad`를 운영 DB에 `scripts/apply-note-comments.mjs`로 적용하고 댓글·즐겨찾기를 main에 합쳤다. 위 "미적용" 기록은 해소됐다.
+- 임시 로컬 PostgreSQL + 운영 빌드 + Edge로 가입·노트·공동 편집·약속·참석·권한 차단·댓글·즐겨찾기·320/390/1280px 18개 흐름 통과. 단위 테스트 177개 통과.
+- 낡은 검증 스크립트: `verify-password-auth`·`verify-invite-links`는 평문 토큰으로 DB를 조회한다(0008 해시 저장 이후 맞지 않음). `verify-redesign`·`verify-assigned-issues`는 중복 제목·링크로 멈춘다. `verify-planner`는 통과.
