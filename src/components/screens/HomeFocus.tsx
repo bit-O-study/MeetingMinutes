@@ -26,13 +26,22 @@ export function HomeFocus({ items, today }: { items: FocusTask[]; today: string 
       } catch { setError("완료 상태를 반영하지 못했어요. 다시 시도해 주세요."); }
     });
   }
+  const groups = [
+    { label: "지연", late: true, rows: items.filter(i => i.due !== null && i.due < today) },
+    { label: "오늘", late: false, rows: items.filter(i => i.due === today) },
+    { label: "예정", late: false, rows: items.filter(i => i.due !== null && i.due > today) },
+    { label: "기한 없음", late: false, rows: items.filter(i => i.due === null) },
+  ].filter(group => group.rows.length > 0);
   return <div className={styles.focus}>
     <div className={styles.focusHeading}><h2>내 할 일</h2><Link href="/tasks">전체 보기 →</Link></div>
-    {items.length ? <ul>{items.map(item => <li key={item.id}>
-      <input type="checkbox" checked={false} disabled={pending} onChange={() => complete(item)} aria-label={`${item.title} 완료`} />
-      <Link href={item.href}><strong>{item.title}</strong><span>{item.context}</span></Link>
-      {item.due && <small>{item.due < today ? "기한 지남" : item.due === today ? "오늘" : `${Number(item.due.slice(5, 7))}/${Number(item.due.slice(8))}`}</small>}
-    </li>)}</ul> : <p className={styles.focusEmpty}>지금 챙길 할 일이 없습니다.</p>}
+    {groups.length ? groups.map(group => <section key={group.label} aria-label={group.label}>
+      <h3 className={group.late ? styles.groupLate : styles.group}>{group.label} <small>{group.rows.length}</small></h3>
+      <ul>{group.rows.map(item => <li key={item.id}>
+        <input type="checkbox" className="status-check" data-overdue={group.late} checked={false} disabled={pending} onChange={() => complete(item)} aria-label={`${item.title} 완료`} />
+        <Link href={item.href}><strong>{item.title}</strong><span>{item.context}</span></Link>
+        {item.due && <small className={group.late ? styles.lateDate : undefined}>{item.due === today ? "오늘" : `${Number(item.due.slice(5, 7))}/${Number(item.due.slice(8))}`}</small>}
+      </li>)}</ul>
+    </section>) : <p className={styles.focusEmpty}>지금 챙길 할 일이 없습니다.</p>}
     {error && <p role="alert" className="mt-3 text-xs">{error}</p>}
   </div>;
 }

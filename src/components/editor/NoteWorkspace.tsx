@@ -422,37 +422,49 @@ export function NoteWorkspace({
         </div>
       </div>
 
-      {panel !== "tasks" && (
-        /*
-          휴대폰(1단 레이아웃)에서는 패널이 본문 아래에 붙어서, 긴 노트에선 "이력"을 눌러도
-          화면 밖에 열려 아무 반응이 없는 것처럼 보였다. 좁은 화면에선 아래에서 올라오는
-          시트로 띄운다. 넓은 화면에선 감싸는 요소가 사라져(lg:contents) 기존 2분할 그대로다.
-        */
-        <div className="fixed inset-0 z-40 flex flex-col justify-end lg:contents">
-          <button type="button" aria-label="패널 닫기" className="absolute inset-0 bg-ink/40 lg:hidden" onClick={closePanel} />
-          <div className="relative flex max-h-[85dvh] min-h-[50dvh] flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float lg:contents">
-            {panel === "history" && (
-              <HistoryPanel
-                noteId={noteId}
-                currentDoc={currentDoc}
-                onRestore={handleRestore}
-                onClose={closePanel}
-              />
-            )}
-            {panel === "share" && <SharePanel noteId={noteId} onClose={closePanel} />}
-          </div>
+      {/* 휴대폰에서는 이 감싸개가 사라져(contents) 아래 배치가 그대로이고, 데스크톱에서만 탭 달린 오른쪽 열이 된다. */}
+      <div className={panel === "tasks" && !tasksOpen ? "contents lg:hidden" : "contents lg:flex lg:min-h-0 lg:flex-none lg:flex-col"}>
+        <div role="group" aria-label="오른쪽 패널" className="hidden gap-1 border-b border-l border-line bg-surface px-2 pt-1.5 lg:flex">
+          {([["tasks", "할 일"], ["history", "변경 이력"], ["share", "공유 설정"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={panel === value}
+              onClick={() => { setPanel(value); if (value === "tasks") setTasksOpen(true); }}
+              className={`-mb-px border-b-2 px-2.5 pb-2 pt-1 text-xs ${panel === value ? "border-accent font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}>
+              {label}
+            </button>
+          ))}
         </div>
-      )}
-      {/* 할 일 패널은 휴대폰에서도 본문 아래에 늘 있다. 이력·공유를 연 동안에도 숨기지 않는다(시트가 덮는다). */}
-      <div className={panel === "tasks" ? (tasksOpen ? "contents" : "hidden") : "contents lg:hidden"}>
-        <TaskPanel
-          tasks={tasks}
-          members={members}
-          onToggle={handleToggle}
-          onUpdate={handleUpdate}
-          onDelete={handleDelete}
-          onAdd={handleAdd}
-        />
+        {panel !== "tasks" && (
+          /*
+            휴대폰(1단 레이아웃)에서는 패널이 본문 아래에 붙어서, 긴 노트에선 "이력"을 눌러도
+            화면 밖에 열려 아무 반응이 없는 것처럼 보였다. 좁은 화면에선 아래에서 올라오는
+            시트로 띄운다. 넓은 화면에선 감싸는 요소가 사라져(lg:contents) 기존 2분할 그대로다.
+          */
+          <div className="fixed inset-0 z-40 flex flex-col justify-end lg:contents">
+            <button type="button" aria-label="패널 닫기" className="absolute inset-0 bg-ink/40 lg:hidden" onClick={closePanel} />
+            <div className="relative flex max-h-[85dvh] min-h-[50dvh] flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float lg:contents">
+              {panel === "history" && (
+                <HistoryPanel
+                  noteId={noteId}
+                  currentDoc={currentDoc}
+                  onRestore={handleRestore}
+                  onClose={closePanel}
+                />
+              )}
+              {panel === "share" && <SharePanel noteId={noteId} onClose={closePanel} />}
+            </div>
+          </div>
+        )}
+        {/* 할 일 패널은 휴대폰에서도 본문 아래에 늘 있다. 이력·공유를 연 동안에도 숨기지 않는다(시트가 덮는다). */}
+        <div className={panel === "tasks" ? (tasksOpen ? "contents" : "hidden") : "contents lg:hidden"}>
+          <TaskPanel
+            tasks={tasks}
+            members={members}
+            onToggle={handleToggle}
+            onUpdate={handleUpdate}
+            onDelete={handleDelete}
+            onAdd={handleAdd}
+          />
+        </div>
       </div>
     </div>
     </>

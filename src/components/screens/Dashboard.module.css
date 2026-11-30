@@ -37,10 +37,12 @@
 .focusHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; font-size:12px; }
 .focusHeading h2 { font-size:15px; font-weight:700; }
 .focus li { display:flex; align-items:center; gap:10px; min-height:var(--row-height); padding-block:4px; }
-.focus li input { width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; }
 .focus li a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; flex:1; }
 .focus li strong { font-size:14px; font-weight:500; overflow-wrap:anywhere; }
-.focus li span { font-size:11px; opacity:.8; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.focus li span { padding:0 7px; border-radius:5px; background:var(--surface-2); color:var(--ink-2); font-size:11px; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.group,.groupLate { display:flex; gap:6px; padding:10px 0 2px; font-size:12px; font-weight:600; color:var(--ink-2); }
+.groupLate,.lateDate { color:var(--danger); }
+.group small,.groupLate small { color:var(--ink-3); font-weight:400; }
 .focus li small { flex-shrink:0; font-size:11px; }
 .focusEmpty { padding:20px 0; font-size:14px; line-height:1.7; color:var(--ink-2); }
 .agenda { border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); padding:20px; }
@@ -53,6 +55,6 @@
 .greeting .primary { flex-shrink:0; margin:0; min-height:36px; border-radius:var(--radius-control); }
 @media(pointer:coarse) { .focus li { min-height:44px; } .greeting .primary { min-height:44px; } }
 @media(max-width:1000px) { .home { padding-inline:28px; } .overview { grid-template-columns:minmax(0,1fr); }   }
-@media(max-width:767px) { .greeting { align-items:flex-start; } .greeting { flex-wrap:wrap; } .greeting .primary { font-size:13px; padding:10px 14px; } .greeting p { font-size:13px; } .focus { padding:18px; } .focus li a { display:block; } .focus li span { display:block; margin-top:3px; } }
+@media(max-width:767px) { .greeting { align-items:flex-start; } .greeting { flex-wrap:wrap; } .greeting .primary { font-size:13px; padding:10px 14px; } .greeting p { font-size:13px; } .focus { padding:18px; } .focus li a { display:block; } .focus li span { display:inline-block; margin-top:2px; } }
 @media(max-width:767px) { .home { padding:24px 20px 24px; } .greeting { margin-bottom:26px; } .section { margin-top:24px; } .row { gap:10px; min-height:52px; } }
 @media(max-width:359px) { .home { padding-inline:16px; } .rows { padding-inline:12px; } .row { gap:9px; } .documentIcon { width:36px; height:42px; } .rowText strong { font-size:14px; } }

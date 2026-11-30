@@ -64,7 +64,7 @@ export function SharePanel({ noteId, onClose }: { noteId: string; onClose: () =>
   }
 
   return (
-    <aside className="flex min-h-0 w-full flex-1 flex-col border-t lg:flex-none border-line bg-surface lg:w-80 lg:border-t-0 lg:border-l">
+    <aside className="flex min-h-0 w-full flex-1 flex-col border-t border-line bg-surface lg:w-80 lg:border-t-0 lg:border-l">
       <header className="flex flex-none items-center gap-2 border-b border-line px-4 py-2">
         <h2 className="font-serif text-sm font-semibold text-ink">공유 링크</h2>
         <button

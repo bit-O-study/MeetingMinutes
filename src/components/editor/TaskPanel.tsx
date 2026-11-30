@@ -62,7 +62,7 @@ export function TaskPanel({
   );
 
   return (
-    <aside className="flex w-full flex-none flex-col gap-4 border-t border-line bg-surface px-4 py-5 lg:w-80 lg:border-t-0 lg:border-l">
+    <aside className="flex w-full flex-none flex-col gap-4 border-t border-line bg-surface px-4 py-5 lg:min-h-0 lg:w-80 lg:flex-1 lg:overflow-y-auto lg:border-t-0 lg:border-l">
       <h2 className="flex justify-between text-sm font-semibold text-ink">이 노트의 할 일<span className="text-xs text-accent">{done.length} / {tasks.length}</span></h2>
       <progress aria-label="노트 할 일 완료율" value={done.length} max={tasks.length || 1} className="note-progress h-1.5 w-full" />
 
@@ -135,7 +135,7 @@ function Row({
           disabled={disabled}
           onChange={onToggle}
           aria-label={`${label} ${task.doneAt ? "완료 취소" : "완료"}`}
-          className="mt-1 size-3.5 flex-none accent-[var(--accent)]"
+          className="status-check mt-1"
         />
 
         <button
