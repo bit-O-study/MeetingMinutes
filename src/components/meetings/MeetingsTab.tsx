@@ -16,7 +16,9 @@ export async function MeetingsTab({ spaceId, query }: { spaceId: string; query: 
   return (
     <div className="flex flex-col gap-4">
       <GroupCalendar key={`${month}:${start ?? ""}:${query.new ?? ""}`} spaceId={spaceId} month={month} today={today}
-        events={group.events} dues={group.dues} members={group.members} openNew={query.new === "1"} startDay={start} />
+        events={group.events} dues={group.dues} members={group.members} openNew={query.new === "1"} startDay={start}
+        initialTitle={typeof query.title === "string" ? query.title.slice(0, 120) : undefined}
+        initialLocation={typeof query.location === "string" ? query.location.slice(0, 200) : undefined} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">전체 약속과 조율</h2>
         {/* 멤버가 아닌 사람에게도 링크로 받는 투표. 스페이스와 무관한 개인 투표라 그룹 약속과 따로 만든다. */}

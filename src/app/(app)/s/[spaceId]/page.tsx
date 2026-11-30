@@ -13,6 +13,7 @@ import Link from "@/components/PendingLink";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Badge, NoteStatusBadge } from "@/components/ui/Badge";
 import { Card, EmptyState } from "@/components/ui/Panels";
+import { ListBox, ListRow } from "@/components/ui/ListRow";
 import { ProjectIcon } from "@/components/ui/ProjectIcon";
 import { PROJECT_SCOPE_CLASS, projectColor } from "@/components/ui/projectColor";
 import { buttonClass } from "@/components/ui/Button";
@@ -99,23 +100,21 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
         noteRows.length === 0 ? (
           <Card><EmptyState title="첫 노트를 만들어 보세요" hint="스터디 회의록, 인수인계 메모, 빈 노트로 시작할 수 있어요." action={{ href: "/s/" + spaceId + "/new", label: "새 노트" }} /></Card>
         ) : (
-          <ul className={styles.notes}>
+          <ListBox>
             {noteRows.slice(0, 30).map((note) => (
-              <li key={note.id}>
-                <Link href={"/s/" + spaceId + "/n/" + note.id} className={styles.note}>
-                  <span className={styles.noteMain}>
-                    <span className={styles.noteTitle}>{note.title}</span>
-                    {note.excerpt?.trim() && <span className="line-clamp-1 break-all text-xs text-ink-3">{note.excerpt}</span>}
-                  </span>
-                  <span className={styles.noteMeta}>
-                    {questionCounts[note.id] > 0 && <Badge tone="warn">질문 {questionCounts[note.id]}</Badge>}
-                    <span className="text-xs text-ink-3">{note.updatedByName ?? "이름 없음"} · {relativeTime(note.updatedAt)}</span>
-                    <NoteStatusBadge status={note.status} />
-                  </span>
-                </Link>
-              </li>
+              <ListRow
+                key={note.id}
+                href={"/s/" + spaceId + "/n/" + note.id}
+                title={note.title}
+                sub={note.excerpt?.trim() ? <span className="line-clamp-1 break-all">{note.excerpt}</span> : undefined}
+                trailing={<>
+                  {questionCounts[note.id] > 0 && <Badge tone="warn">질문 {questionCounts[note.id]}</Badge>}
+                  <span>{note.updatedByName ?? "이름 없음"} · {relativeTime(note.updatedAt)}</span>
+                  <NoteStatusBadge status={note.status} />
+                </>}
+              />
             ))}
-          </ul>
+          </ListBox>
         )
       )}
 

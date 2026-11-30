@@ -16,12 +16,13 @@ import { cn } from "@/lib/utils";
 
 import { HATCH, MonthGrids } from "./MonthGrids";
 import { PollInfo } from "./PollInfo";
+import { PollToAppointment } from "./PollToAppointment";
 import { useNow } from "./useNow";
 
 const CARD = "flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5";
 const SMALL_BTN = "h-9 rounded-lg px-3 text-[13px] font-medium ring-1 ring-inset ring-line-2 bg-surface text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-45";
 
-export function PollManage({ poll, today, created }: { poll: OwnerPollView; today: string; created: boolean }) {
+export function PollManage({ poll, today, created, projects = [] }: { poll: OwnerPollView; today: string; created: boolean; projects?: { id: string; name: string }[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -102,6 +103,7 @@ export function PollManage({ poll, today, created }: { poll: OwnerPollView; toda
           <Check className="size-5" aria-hidden />
           <strong className="flex-1 text-[17px]">{dayLabel(poll.confirmedDay)} 확정</strong>
           <button type="button" disabled={pending} onClick={() => run(() => unconfirmPoll(poll.id))} className="h-10 rounded-xl px-4 text-sm font-bold ring-1 ring-inset ring-ok">확정 취소</button>
+          {poll.confirmedDay >= today && <PollToAppointment day={poll.confirmedDay} title={poll.title} location={poll.location || poll.restaurant} projects={projects} />}
         </div>
       )}
 

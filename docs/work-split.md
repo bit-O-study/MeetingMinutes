@@ -555,3 +555,10 @@ npm run dev:session 테스터
 - `0015_silent_toad`를 운영 DB에 `scripts/apply-note-comments.mjs`로 적용하고 댓글·즐겨찾기를 main에 합쳤다. 위 "미적용" 기록은 해소됐다.
 - 임시 로컬 PostgreSQL + 운영 빌드 + Edge로 가입·노트·공동 편집·약속·참석·권한 차단·댓글·즐겨찾기·320/390/1280px 18개 흐름 통과. 단위 테스트 177개 통과.
 - 낡은 검증 스크립트: `verify-password-auth`·`verify-invite-links`는 평문 토큰으로 DB를 조회한다(0008 해시 저장 이후 맞지 않음). `verify-redesign`·`verify-assigned-issues`는 중복 제목·링크로 멈춘다. `verify-planner`는 통과.
+
+## 2026-11-30 남은 작업 처리
+
+- Next.js 16.4.6, zod·source-map-js 패치(운영 의존성 취약점 0).
+- 알림(`/inbox`)은 저장하지 않고 계산한다(`lib/inbox-data.ts`). 스키마 변경 없음. 읽음 표시 없음.
+- 확정한 투표에서 프로젝트 약속 창을 채워 연다. 목록 행은 `components/ui/ListRow`로 통일.
+- 검증 스크립트 4개를 현재 코드에 맞췄다. `verify-*` 5개와 e2e 20개 흐름 통과. CSS Module 전면 제거는 하지 않았다.

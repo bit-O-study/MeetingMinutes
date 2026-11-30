@@ -31,6 +31,8 @@ type Props = {
   /** 캘린더에서 고른 날 */
   day?: string;
   editing?: EditingAppointment;
+  initialTitle?: string;
+  initialLocation?: string;
   preview?: boolean;
   onClose: () => void;
 };
@@ -39,13 +41,13 @@ const FIELD = "ui-input h-11 w-full min-w-0 rounded-lg bg-surface px-3 text-[15p
 const LABEL = "flex min-w-0 flex-col gap-1 text-xs text-ink-2";
 
 /** 그룹 약속 창. 날짜가 정해졌으면 바로 잡고, 아니면 날짜 조율을 연다. 열릴 때만 마운트한다. */
-export function AppointmentDialog({ spaceId, today, mode = "direct", day, editing, preview = false, onClose }: Props) {
+export function AppointmentDialog({ spaceId, today, mode = "direct", day, editing, initialTitle, initialLocation, preview = false, onClose }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const first = editing?.start ?? (day && day >= today ? day : today);
   const [tab, setTab] = useState(mode);
-  const [title, setTitle] = useState(editing?.title ?? "");
-  const [location, setLocation] = useState(editing?.location ?? "");
+  const [title, setTitle] = useState(editing?.title ?? initialTitle ?? "");
+  const [location, setLocation] = useState(editing?.location ?? initialLocation ?? "");
   const [memo, setMemo] = useState(editing?.memo ?? "");
   const [start, setStart] = useState(first);
   const [end, setEnd] = useState(editing?.end ?? first);

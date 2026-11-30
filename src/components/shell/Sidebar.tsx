@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { CalendarDays, CheckSquare, Home, Plus, Star } from "lucide-react";
+import { Bell, CalendarDays, CheckSquare, Home, Plus, Star } from "lucide-react";
 
 import type { Space } from "@/lib/db/schema";
 import { NavLink } from "@/components/shell/NavLink";
@@ -20,7 +20,9 @@ export function Sidebar({
   openTaskCount,
   user,
   favorites,
+  inboxCount,
 }: {
+  inboxCount: number;
   favorites: { id: string; title: string; spaceId: string }[];
   spaces: Space[];
   openTaskCount: number;
@@ -39,6 +41,11 @@ export function Sidebar({
         <CheckSquare className="size-4" />
         <span className="flex-1">내 할 일</span>
         {openTaskCount > 0 && <span className="sidebar-count">{openTaskCount}</span>}
+      </NavLink>
+      <NavLink href="/inbox" className={item} activeClassName={on}>
+        <Bell className="size-4" />
+        <span className="flex-1">알림</span>
+        {inboxCount > 0 && <span className="sidebar-count" aria-label={`응답 필요 ${inboxCount}개`}>{inboxCount}</span>}
       </NavLink>
       <NavLink href="/calendar" activePaths={["/polls"]} className={item} activeClassName={on}>
         <CalendarDays className="size-4" /> 일정

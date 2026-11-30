@@ -1,6 +1,6 @@
 import Link from "@/components/PendingLink";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
-import { ArrowUpRight, ChevronRight, FileText, Folder, ListTodo, Plus } from "lucide-react";
+import { ChevronRight, FileText, Folder, ListTodo, Plus } from "lucide-react";
 import { assignedIssues } from "@/components/screens/assigned-issues";
 import styles from "@/components/screens/Dashboard.module.css";
 import { listMySpaces } from "@/lib/access";
@@ -10,6 +10,7 @@ import { notes, tasks, spaceMembers, users } from "@/lib/db/schema";
 import { personalTaskItems, calendarItems } from "@/lib/planner-data";
 import { HomeProjects } from "@/components/screens/HomeProjects";
 import { HomeFocus } from "@/components/screens/HomeFocus";
+import { ListBox, ListRow } from "@/components/ui/ListRow";
 import { listMyProjectFolders } from "@/lib/actions/project-folders";
 import { todaysAppointments } from "@/lib/today-appointments";
 import { occursOn, plannerWhen } from "@/lib/planner";
@@ -61,14 +62,8 @@ export default async function HomePage() {
         <HomeFocus items={focus} today={today} />
         {work.length > 0 && <section aria-labelledby="home-work-heading" className={styles.section}>
           <div className={styles.sectionHeading}><h2 id="home-work-heading">담당 이슈 {issues.length}개</h2><Link href="/tasks">전체 보기<ChevronRight size={15} /></Link></div>
-          {work.length > 0 ? <ul className={styles.rows}>{work.map(item => <li key={item.id}>
-            <Link href={item.href} className={styles.row}>
-              <ListTodo className={styles.taskIcon} size={20} strokeWidth={1.5} />
-              <span className={styles.rowText}><strong>{item.title}</strong><span>{item.context}</span></span>
-              {item.due && <span className={item.due < today ? styles.overdue : styles.due}>{item.due < today ? "기한 지남" : item.due === today ? "오늘" : `${Number(item.due.slice(5, 7))}/${Number(item.due.slice(8, 10))}`}</span>}
-              <ChevronRight className={styles.rowArrow} size={16} />
-            </Link>
-          </li>)}</ul> : <div className={styles.quiet}><ListTodo size={20} /><div><p>지금 챙길 일이 없어요</p><span>할 일이 생기면 이곳에서 바로 이어갈 수 있어요.</span></div></div>}
+          <ListBox>{work.map(item => <ListRow key={item.id} href={item.href} title={item.title} sub={item.context}
+            leading={<ListTodo className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
         </section>}
       </div>
       <div className={styles.column}>
@@ -79,15 +74,13 @@ export default async function HomePage() {
         </section>
         <section aria-labelledby="resume-heading" className={styles.section}>
           <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 작업하기</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
-          {recent.length > 0 ? <ul className={styles.rows}>{recent.map(note => <li key={note.id}>
-            <Link href={`/s/${note.spaceId}/n/${note.id}`} className={styles.row}>
-              <span className={styles.documentIcon}><FileText size={21} strokeWidth={1.6} /></span>
-              <span className={styles.rowText}><strong>{note.title}</strong><span>{names.get(note.spaceId)} · {relativeTime(note.updatedAt)}</span></span>
-              <ArrowUpRight className={styles.rowArrow} size={17} />
-            </Link>
-          </li>)}</ul> : recentSpaces.length > 0 ? <ul className={styles.rows}>{recentSpaces.map(({ space }) => <li key={space.id}>
-            <Link href={`/s/${space.id}`} className={styles.row}><span className={styles.documentIcon}><Folder size={21} strokeWidth={1.6} /></span><span className={styles.rowText}><strong>{space.name}</strong><span>프로젝트에서 첫 기록을 시작해 보세요</span></span><ArrowUpRight className={styles.rowArrow} size={17} /></Link>
-          </li>)}</ul> : <div className={styles.welcome}><span className={styles.documentIcon}><Folder size={24} /></span><h3>함께할 공간부터 만들어 보세요</h3><p>스터디도, 팀의 회의도 프로젝트 하나로 시작해요.</p><Link href="/spaces/new" className={styles.primary}><Plus size={17} />첫 프로젝트 만들기</Link></div>}
+          {recent.length > 0 ? <ListBox>{recent.map(note => <ListRow key={note.id} href={`/s/${note.spaceId}/n/${note.id}`}
+            title={note.title} sub={`${names.get(note.spaceId)} · ${relativeTime(note.updatedAt)}`}
+            leading={<FileText className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
+          : recentSpaces.length > 0 ? <ListBox>{recentSpaces.map(({ space }) => <ListRow key={space.id} href={`/s/${space.id}`}
+            title={space.name} sub="프로젝트에서 첫 기록을 시작해 보세요"
+            leading={<Folder className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
+          : <div className={styles.welcome}><span className={styles.documentIcon}><Folder size={24} /></span><h3>함께할 공간부터 만들어 보세요</h3><p>스터디도, 팀의 회의도 프로젝트 하나로 시작해요.</p><Link href="/spaces/new" className={styles.primary}><Plus size={17} />첫 프로젝트 만들기</Link></div>}
         </section>
       </div>
     </div>

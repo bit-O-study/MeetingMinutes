@@ -23,6 +23,9 @@ type Props = {
   /** 주소의 ?new=1 — 통합 캘린더에서 날짜를 고르고 넘어온 경우 */
   openNew?: boolean;
   startDay?: string;
+  /** 투표에서 넘어온 경우 처음 연 창에만 채우는 값 */
+  initialTitle?: string;
+  initialLocation?: string;
   preview?: boolean;
 };
 
@@ -31,11 +34,13 @@ const ANSWER = { yes: "참석", maybe: "미정", no: "불참" } as const;
 const timeText = (e: GroupEvent) => (e.from && e.to ? `${e.from}–${e.to}` : "종일");
 
 /** 프로젝트 멤버가 함께 보는 월 캘린더. 약속은 채운 막대, 조율은 점선, 마감은 주황으로 모양까지 다르게 둔다. */
-export function GroupCalendar({ spaceId, month, today, events, dues, members, openNew = false, startDay, preview = false }: Props) {
+export function GroupCalendar({ spaceId, month, today, events, dues, members, openNew = false, startDay, initialTitle, initialLocation, preview = false }: Props) {
   const inMonth = (day: string) => monthOf(day) === month;
   const [selected, setSelected] = useState(startDay && inMonth(startDay) ? startDay : inMonth(today) ? today : `${month}-01`);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [creating, setCreating] = useState<null | { mode: "direct" | "poll"; day: string }>(openNew ? { mode: "direct", day: startDay ?? today } : null);
+  const [creating, setCreating] = useState<null | { mode: "direct" | "poll"; day: string; title?: string; location?: string }>(
+    openNew ? { mode: "direct", day: startDay ?? today, title: initialTitle, location: initialLocation } : null,
+  );
 
   const range = monthWindow(month);
   const days = eachDay(range.from, range.to);
@@ -140,7 +145,7 @@ export function GroupCalendar({ spaceId, month, today, events, dues, members, op
       </div>
 
       {creating && (
-        <AppointmentDialog spaceId={spaceId} today={today} mode={creating.mode} day={creating.day} preview={preview} onClose={() => setCreating(null)} />
+        <AppointmentDialog spaceId={spaceId} today={today} mode={creating.mode} day={creating.day} initialTitle={creating.title} initialLocation={creating.location} preview={preview} onClose={() => setCreating(null)} />
       )}
     </section>
   );

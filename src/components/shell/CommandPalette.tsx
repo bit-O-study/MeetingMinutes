@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, CalendarDays, CheckSquare, FileText, FolderClosed, Home, Plus, Search } from "lucide-react";
+import { Bell, CalendarCheck, CalendarDays, CheckSquare, FileText, FolderClosed, Home, Plus, Search } from "lucide-react";
 
 import { searchNotes, type SearchHit } from "@/lib/actions/search";
 import { PROJECT_SCOPE_CLASS, projectColor } from "@/components/ui/projectColor";
@@ -66,6 +66,7 @@ export function CommandPalette({ projects }: { projects: { id: string; name: str
     const icon = (node: React.ReactNode) => node;
     const pages: Item[] = [
       { key: "home", label: "홈", href: "/", group: "이동", icon: icon(<Home size={15} />) },
+      { key: "inbox", label: "알림", href: "/inbox", group: "이동", icon: icon(<Bell size={15} />) },
       { key: "tasks", label: "내 할 일", href: "/tasks", group: "이동", icon: icon(<CheckSquare size={15} />) },
       { key: "calendar", label: "개인 일정", href: "/calendar", group: "이동", icon: icon(<CalendarDays size={15} />) },
       { key: "polls", label: "일정 투표", href: "/polls", group: "이동", icon: icon(<CalendarCheck size={15} />) },
