@@ -23,7 +23,7 @@ try {
     const token = randomBytes(32).toString("hex");
     await db.insert(sessions).values({ sessionToken: hashSessionToken(token), userId: id, expires: new Date(Date.now() + 3600000) });
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    await context.addCookies([{ name: base.startsWith("https:") ? "__Secure-authjs.session-token" : "authjs.session-token", value: token, url: base, secure: base.startsWith("https:"), httpOnly: true, sameSite: "Lax" }]);
+    await context.addCookies(["authjs.session-token", "__Secure-authjs.session-token"].map((name) => ({ name, value: token, domain: new URL(base).hostname, path: "/", httpOnly: true, secure: name.startsWith("__Secure-"), sameSite: "Lax" as const })));
     contexts.push(context);
   }
   const page = await contexts[0].newPage();

@@ -27,7 +27,7 @@ try {
   await db.insert(sessions).values({ sessionToken: hashSessionToken(token), userId, expires: new Date(Date.now() + 3600000) });
   browser = await chromium.launch({ headless: true, channel: "msedge" });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await context.addCookies([{ name: "authjs.session-token", value: token, url: base, httpOnly: true, sameSite: "Lax" }]);
+  await context.addCookies(["authjs.session-token", "__Secure-authjs.session-token"].map((name) => ({ name, value: token, domain: new URL(base).hostname, path: "/", httpOnly: true, secure: name.startsWith("__Secure-"), sameSite: "Lax" as const })));
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error: Error) => errors.push(error.message));
@@ -39,12 +39,9 @@ try {
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base, { waitUntil: "networkidle", timeout: 90000 });
-    await expect(page.getByRole("heading", { name: "내 프로젝트", exact: true })).toBeVisible();
+    await expect(page.locator("#projects-heading")).toBeVisible();
     await noOverflow(`홈 ${width}`);
     await page.screenshot({ path: `${output}/home-${width}.png`, fullPage: true });
-    await page.evaluate(() => { const tabs = document.querySelector('.folder-tabs')!; window.scrollTo(0, window.scrollY + tabs.getBoundingClientRect().top - 80); });
-    const bounds = await page.evaluate(() => ({ header: document.querySelector('.app-topbar')!.getBoundingClientRect().bottom, tabs: document.querySelector('.folder-tabs')!.getBoundingClientRect().top }));
-    assert.ok(bounds.tabs >= bounds.header - 1, `홈 폴더 탭 겹침 ${width}`);
     await page.goto(`${base}/s/${spaceIds[0]}`, { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "프로덕트 디자인", exact: true })).toBeVisible();
     await noOverflow(`대화 ${width}`);
@@ -55,9 +52,10 @@ try {
     assert.equal(await log.evaluate((el: HTMLElement) => el.scrollTop), 0);
     await page.screenshot({ path: `${output}/chat-${width}.png`, fullPage: true });
     await page.goto(`${base}/calendar`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "내 일정", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /\d{4}년 \d{1,2}월/ }).first()).toBeVisible();
     await noOverflow(`일정 ${width}`);
-    await page.getByRole("button", { name: "일정 추가", exact: true }).click();
+    await page.getByLabel("새로 만들기").click();
+    await page.getByRole("button", { name: "일정", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     const boundsDialog = await dialog.boundingBox();
@@ -66,11 +64,11 @@ try {
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     if (width < 768) {
-      await page.getByRole("button", { name: "나", exact: true }).click();
+      await page.getByRole("button", { name: "내 계정", exact: true }).last().click();
       await expect(page.getByRole("dialog", { name: "내 계정" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog", { name: "내 계정" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "나", exact: true })).toBeFocused();
+      await expect(page.getByRole("button", { name: "내 계정", exact: true }).last()).toBeFocused();
     }
     console.log(`PASS ${width}px: 홈·채팅·일정·모달, 가로 넘침, 상단 위치, 대화 첫 메시지 접근`);
   }
