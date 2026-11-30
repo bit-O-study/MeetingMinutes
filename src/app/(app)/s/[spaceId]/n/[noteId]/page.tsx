@@ -14,6 +14,7 @@ import { NoteWorkspace } from "@/components/editor/NoteWorkspace";
 import { userColor } from "@/components/ui/Avatar";
 import { PROJECT_SCOPE_CLASS, projectColor } from "@/components/ui/projectColor";
 import { requireNoteAccess } from "@/lib/access";
+import { isFavoriteNote } from "@/lib/favorites";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { spaceMembers, tasks, users } from "@/lib/db/schema";
@@ -24,7 +25,7 @@ export default async function NotePage({ params }: PageProps<"/s/[spaceId]/n/[no
   const { note, space, userId } = await requireNoteAccess(noteId);
   if (spaceId !== space.id) redirect(`/s/${space.id}/n/${note.id}`);
 
-  const [me, noteTasks, members] = await Promise.all([
+  const [me, noteTasks, members, favorite] = await Promise.all([
     requireUser(),
     db.select().from(tasks).where(eq(tasks.noteId, noteId)).orderBy(tasks.sortOrder),
     // 담당자로 고를 수 있는 사람 = 이 스페이스 멤버. 권한은 위에서 이미 확인했다.
@@ -34,12 +35,13 @@ export default async function NotePage({ params }: PageProps<"/s/[spaceId]/n/[no
       .innerJoin(users, eq(users.id, spaceMembers.userId))
       .where(eq(spaceMembers.spaceId, space.id))
       .orderBy(spaceMembers.joinedAt),
+    isFavoriteNote(userId, noteId),
   ]);
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col ${PROJECT_SCOPE_CLASS[projectColor(space.id)]}`}>
       <NoteWorkspace key={noteId}
-        header={{ noteId: note.id, spaceId, spaceName: space.name, title: note.title, status: note.status, updatedLabel: `${relativeTime(note.updatedAt)} 수정`, taskCount: noteTasks.length }}
+        header={{ noteId: note.id, spaceId, spaceName: space.name, title: note.title, status: note.status, updatedLabel: `${relativeTime(note.updatedAt)} 수정`, taskCount: noteTasks.length, favorite }}
         noteId={note.id}
         initialContent={note.content}
         initialTasks={noteTasks}

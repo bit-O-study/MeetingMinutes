@@ -543,3 +543,9 @@ npm run dev:session 테스터
 - 액션: `lib/actions/appointments.ts`(`createAppointment`·`updateAppointment`·`setAttendance`). 회의록 생성은 `lib/meeting-note.ts`로 옮겨 조율 확정과 같이 쓴다.
 - 화면 확인용 `/dev/group-calendar`(운영에서는 404). 실제 DB 경로의 종단 검증은 하지 않았다.
 - 반복 약속·알림은 새 테이블이 필요해 만들지 않았다.
+
+## 2026-11-30 노트 댓글 · 즐겨찾기 (브랜치 feat/comments-favorites, 미적용)
+
+- 신규 테이블 `note_comments`·`note_favorites`, 마이그레이션 `0015_silent_toad`.
+- **운영 DB에 `node scripts/apply-note-comments.mjs`를 먼저 적용한 뒤에 main에 합치고 배포한다.** 순서가 바뀌면 사이드바가 없는 테이블을 읽어 모든 화면이 실패한다.
+- 액션 `lib/actions/comments.ts`, 권한은 `requireNoteAccess`. 실제 DB 경로는 검증하지 않았다.

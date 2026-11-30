@@ -6,6 +6,7 @@ import { MoreHorizontal, Trash2 } from "lucide-react";
 
 import { renameNote, setNoteStatus, trashNote } from "@/lib/actions/notes";
 import { NoteStatusBadge } from "@/components/ui/Badge";
+import { FavoriteButton } from "./FavoriteButton";
 import type { NoteStatus } from "@/lib/db/schema";
 
 export function NoteHeader({
@@ -17,6 +18,7 @@ export function NoteHeader({
   updatedLabel,
   taskCount,
   connection,
+  favorite,
 }: {
   noteId: string;
   spaceId: string;
@@ -27,6 +29,7 @@ export function NoteHeader({
   updatedLabel: string;
   taskCount: number;
   connection?: ReactNode;
+  favorite: boolean;
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [status, setStatus] = useState(initialStatus);
@@ -76,6 +79,7 @@ export function NoteHeader({
         <span aria-hidden="true" className="text-ink-3">/</span>
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{title}</span>
         <div data-testid="note-connection" className="shrink-0">{connection}</div>
+        <FavoriteButton noteId={noteId} initial={favorite} />
 
         {/* details를 쓰면 바깥 클릭으로 닫히는 동작과 키보드 접근을 브라우저가 처리한다. */}
         <details ref={menuRef} className="relative shrink-0">

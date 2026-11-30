@@ -14,7 +14,7 @@ import { renderCollaborationCaret } from "./collaboration-caret";
 import { createCompositionQueue } from "./composition-queue";
 import { resolveCaretColor } from "@/lib/collab/caret-color";
 import { ySyncPluginKey } from "y-prosemirror";
-import { History, ListChecks, Share2 } from "lucide-react";
+import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
 
 import { createLatestSync } from "@/lib/latest-sync";
 import type { DocTaskInput } from "@/lib/tasks-diff";
@@ -36,6 +36,9 @@ import type { Task } from "@/lib/db/schema";
 
 // 이력·공유 패널은 눌러야 열린다. 노트 편집 첫 화면 번들에서 뺀다.
 const HistoryPanel = dynamic(() => import("@/components/editor/HistoryPanel").then((m) => m.HistoryPanel), {
+  loading: () => <PanelLoading />,
+});
+const CommentsPanel = dynamic(() => import("@/components/editor/CommentsPanel").then((m) => m.CommentsPanel), {
   loading: () => <PanelLoading />,
 });
 const SharePanel = dynamic(() => import("@/components/editor/SharePanel").then((m) => m.SharePanel), {
@@ -80,7 +83,7 @@ export function NoteWorkspace({
   }, [syncedAt]);
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   // 우측 패널은 한 번에 하나만 뜬다. 셋을 동시에 열면 본문이 좁아진다.
-  const [panel, setPanel] = useState<"tasks" | "history" | "share">("tasks");
+  const [panel, setPanel] = useState<"tasks" | "comments" | "history" | "share">("tasks");
   const closePanel = useCallback(() => setPanel("tasks"), []);
   // 할 일 패널을 접으면 본문이 넓어진다. 접어도 본문 체크박스는 그대로 동기화된다.
   const [tasksOpen, setTasksOpen] = useState(true);
@@ -394,6 +397,12 @@ export function NoteWorkspace({
               label={`할 일 ${tasks.filter((t) => t.doneAt).length}/${tasks.length}`}
             />
             <PanelToggle
+              active={panel === "comments"}
+              onClick={() => setPanel((p) => (p === "comments" ? "tasks" : "comments"))}
+              icon={<MessageSquare className="size-3" />}
+              label="댓글"
+            />
+            <PanelToggle
               active={panel === "history"}
               onClick={() => setPanel((p) => (p === "history" ? "tasks" : "history"))}
               icon={<History className="size-3" />}
@@ -425,7 +434,7 @@ export function NoteWorkspace({
       {/* 휴대폰에서는 이 감싸개가 사라져(contents) 아래 배치가 그대로이고, 데스크톱에서만 탭 달린 오른쪽 열이 된다. */}
       <div className={panel === "tasks" && !tasksOpen ? "contents lg:hidden" : "contents lg:flex lg:min-h-0 lg:flex-none lg:flex-col"}>
         <div role="group" aria-label="오른쪽 패널" className="hidden gap-1 border-b border-l border-line bg-surface px-2 pt-1.5 lg:flex">
-          {([["tasks", "할 일"], ["history", "변경 이력"], ["share", "공유 설정"]] as const).map(([value, label]) => (
+          {([["tasks", "할 일"], ["comments", "댓글"], ["history", "변경 이력"], ["share", "공유 설정"]] as const).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={panel === value}
               onClick={() => { setPanel(value); if (value === "tasks") setTasksOpen(true); }}
               className={`-mb-px border-b-2 px-2.5 pb-2 pt-1 text-xs ${panel === value ? "border-accent font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}>
@@ -451,6 +460,7 @@ export function NoteWorkspace({
                 />
               )}
               {panel === "share" && <SharePanel noteId={noteId} onClose={closePanel} />}
+            {panel === "comments" && <CommentsPanel noteId={noteId} onClose={closePanel} />}
             </div>
           </div>
         )}
