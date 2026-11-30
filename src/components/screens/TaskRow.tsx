@@ -40,17 +40,17 @@ export function TaskRow({ task, today }: { task: TaskRowData; today: string }) {
   }
 
   return (
-    <li className="flex items-start gap-2 px-3 py-2" aria-busy={pending}>
-      <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
+    <li className="flex items-start gap-1 px-2" aria-busy={pending}>
+      <label className="flex min-h-11 min-w-9 shrink-0 cursor-pointer items-center justify-center pointer-coarse:min-w-11">
         <input type="checkbox" checked={task.done} disabled={pending} onChange={toggle}
           aria-label={(task.body || "내용 없음") + (task.done ? " 완료 취소" : " 완료")}
           aria-describedby={error ? errorId : undefined}
           className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:cursor-wait" />
       </label>
-      <div className="min-w-0 flex-1 py-2">
+      <div className="min-w-0 flex-1 py-1.5">
         <p className={cn("break-words text-sm text-ink", task.done && "text-ink-3 line-through", !task.body && "italic text-ink-3")}>{task.body || "내용 없음"}</p>
         <Link href={"/s/" + task.spaceId + "/n/" + task.noteId}
-          className="mt-1 block break-words text-xs text-ink-3 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+          className="block break-words text-[11px] text-ink-3 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
           {task.spaceName && task.spaceName + " · "}{task.noteTitle}
         </Link>
         {pending && <p role="status" className="mt-1 text-xs text-ink-3">반영 중…</p>}

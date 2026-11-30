@@ -12,7 +12,7 @@ export function BottomNav({ openTaskCount, user }: { openTaskCount: number; user
     <NavLink href="/tasks" className="bottom-tab relative" activeClassName="bottom-tab-active"><CheckSquare className="size-5" />할 일
       {openTaskCount > 0 && <span aria-label={`미완료 ${openTaskCount}개`} className={styles.count}>{openTaskCount > 99 ? "99+" : openTaskCount}</span>}
     </NavLink>
-    <NavLink href="/calendar" className="bottom-tab" activeClassName="bottom-tab-active"><CalendarDays className="size-5" />일정</NavLink>
+    <NavLink href="/calendar" activePaths={["/polls"]} className="bottom-tab" activeClassName="bottom-tab-active"><CalendarDays className="size-5" />일정</NavLink>
     <div className="bottom-tab"><AccountMenu user={user} signOutAction={async () => { "use server"; await signOut({ redirectTo: "/login" }); }} /></div>
   </nav>;
 }

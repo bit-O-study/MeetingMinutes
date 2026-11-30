@@ -14,6 +14,7 @@ import { occursOnDay, PERSONAL_LAYER, type CalendarEntry, type LinkTarget } from
 import { monthWeeks, weekDays } from "@/lib/calendar-layout";
 import type { PlannerItem } from "@/lib/planner";
 import { cn } from "@/lib/utils";
+import { ScheduleSwitch } from "@/components/ui/ScheduleSwitch";
 
 import { DayPanel } from "./DayPanel";
 import { layerStyle } from "./layer";
@@ -186,6 +187,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
         <Link href={todayHref} aria-label="오늘로" className="press inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
 
         <div className="ml-auto flex items-center gap-1">
+          <div className="mr-1"><ScheduleSwitch current="calendar" /></div>
           {summary && (
             <p className="mr-2 flex items-center gap-2.5 text-xs font-semibold tabular-nums text-ink-2 max-sm:hidden" aria-label={`오늘 일정 ${summary.events}개, 할 일 ${summary.tasks}개, 지연 ${summary.overdue}개`}>
               <span className="inline-flex items-center gap-1" title="오늘 일정"><CalendarDays aria-hidden="true" className="size-3.5 text-ink-3" />{summary.events}</span>

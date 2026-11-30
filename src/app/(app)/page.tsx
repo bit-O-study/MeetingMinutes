@@ -52,39 +52,43 @@ export default async function HomePage() {
       <Link href="/spaces/new" className={styles.primary}><Plus size={16} />새 프로젝트</Link>
     </header>
     <div className={styles.overview}>
-      <HomeFocus items={focus} today={today} />
-      <section className={styles.agenda} aria-label="오늘의 일정">
-        <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
-        {agenda.length ? agenda.slice(0, 3).map(item => <Link href={`/calendar?day=${today}`} key={item.id} className={styles.agendaItem}><small>{plannerWhen(item)}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
-        {agenda.length > 3 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 3}개 더 보기 →</Link>}
-      </section>
+      <div className={styles.column}>
+        <HomeFocus items={focus} today={today} />
+        {work.length > 0 && <section aria-labelledby="home-work-heading" className={styles.section}>
+          <div className={styles.sectionHeading}><h2 id="home-work-heading">담당 이슈 {issues.length}개</h2><Link href="/tasks">전체 보기<ChevronRight size={15} /></Link></div>
+          {work.length > 0 ? <ul className={styles.rows}>{work.map(item => <li key={item.id}>
+            <Link href={item.href} className={styles.row}>
+              <ListTodo className={styles.taskIcon} size={20} strokeWidth={1.5} />
+              <span className={styles.rowText}><strong>{item.title}</strong><span>{item.context}</span></span>
+              {item.due && <span className={item.due < today ? styles.overdue : styles.due}>{item.due < today ? "기한 지남" : item.due === today ? "오늘" : `${Number(item.due.slice(5, 7))}/${Number(item.due.slice(8, 10))}`}</span>}
+              <ChevronRight className={styles.rowArrow} size={16} />
+            </Link>
+          </li>)}</ul> : <div className={styles.quiet}><ListTodo size={20} /><div><p>지금 챙길 일이 없어요</p><span>할 일이 생기면 이곳에서 바로 이어갈 수 있어요.</span></div></div>}
+        </section>}
+      </div>
+      <div className={styles.column}>
+        <section className={styles.agenda} aria-label="오늘의 일정">
+          <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
+          {agenda.length ? agenda.slice(0, 3).map(item => <Link href={`/calendar?day=${today}`} key={item.id} className={styles.agendaItem}><small>{plannerWhen(item)}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
+          {agenda.length > 3 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 3}개 더 보기 →</Link>}
+        </section>
+        <section aria-labelledby="resume-heading" className={styles.section}>
+          <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 작업하기</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
+          {recent.length > 0 ? <ul className={styles.rows}>{recent.map(note => <li key={note.id}>
+            <Link href={`/s/${note.spaceId}/n/${note.id}`} className={styles.row}>
+              <span className={styles.documentIcon}><FileText size={21} strokeWidth={1.6} /></span>
+              <span className={styles.rowText}><strong>{note.title}</strong><span>{names.get(note.spaceId)} · {relativeTime(note.updatedAt)}</span></span>
+              <ArrowUpRight className={styles.rowArrow} size={17} />
+            </Link>
+          </li>)}</ul> : recentSpaces.length > 0 ? <ul className={styles.rows}>{recentSpaces.map(({ space }) => <li key={space.id}>
+            <Link href={`/s/${space.id}`} className={styles.row}><span className={styles.documentIcon}><Folder size={21} strokeWidth={1.6} /></span><span className={styles.rowText}><strong>{space.name}</strong><span>프로젝트에서 첫 기록을 시작해 보세요</span></span><ArrowUpRight className={styles.rowArrow} size={17} /></Link>
+          </li>)}</ul> : <div className={styles.welcome}><span className={styles.documentIcon}><Folder size={24} /></span><h3>함께할 공간부터 만들어 보세요</h3><p>스터디도, 팀의 회의도 프로젝트 하나로 시작해요.</p><Link href="/spaces/new" className={styles.primary}><Plus size={17} />첫 프로젝트 만들기</Link></div>}
+        </section>
+      </div>
     </div>
-    {work.length > 0 && <section aria-labelledby="home-work-heading" className={styles.section}>
-      <div className={styles.sectionHeading}><h2 id="home-work-heading">담당 이슈 {issues.length}개</h2><Link href="/tasks">전체 보기<ChevronRight size={15} /></Link></div>
-      {work.length > 0 ? <ul className={styles.rows}>{work.map(item => <li key={item.id}>
-        <Link href={item.href} className={styles.row}>
-          <ListTodo className={styles.taskIcon} size={20} strokeWidth={1.5} />
-          <span className={styles.rowText}><strong>{item.title}</strong><span>{item.context}</span></span>
-          {item.due && <span className={item.due < today ? styles.overdue : styles.due}>{item.due < today ? "기한 지남" : item.due === today ? "오늘" : `${Number(item.due.slice(5, 7))}/${Number(item.due.slice(8, 10))}`}</span>}
-          <ChevronRight className={styles.rowArrow} size={16} />
-        </Link>
-      </li>)}</ul> : <div className={styles.quiet}><ListTodo size={20} /><div><p>지금 챙길 일이 없어요</p><span>할 일이 생기면 이곳에서 바로 이어갈 수 있어요.</span></div></div>}
-    </section>}
     <section className={styles.section} aria-labelledby="projects-heading">
       <div className={styles.sectionHeading}><h2 id="projects-heading">내 프로젝트</h2><Link href="/projects">전체 보기 →</Link></div>
       <HomeProjects userId={user.id} initial={folders} projects={[...spaceRows].sort((a,b)=>b.space.lastActivityAt.getTime()-a.space.lastActivityAt.getTime()).map(({space})=>({id:space.id,name:space.name,kindLabel:kindLabels[space.kind],noteCount:noteCounts.get(space.id)??0,activityLabel:relativeTime(space.lastActivityAt),people:members.filter(member=>member.spaceId===space.id)}))} />
-    </section>
-    <section aria-labelledby="resume-heading" className={styles.section}>
-      <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 작업하기</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
-      {recent.length > 0 ? <ul className={styles.rows}>{recent.map(note => <li key={note.id}>
-        <Link href={`/s/${note.spaceId}/n/${note.id}`} className={styles.row}>
-          <span className={styles.documentIcon}><FileText size={21} strokeWidth={1.6} /></span>
-          <span className={styles.rowText}><strong>{note.title}</strong><span>{names.get(note.spaceId)} · {relativeTime(note.updatedAt)}</span></span>
-          <ArrowUpRight className={styles.rowArrow} size={17} />
-        </Link>
-      </li>)}</ul> : recentSpaces.length > 0 ? <ul className={styles.rows}>{recentSpaces.map(({ space }) => <li key={space.id}>
-        <Link href={`/s/${space.id}`} className={styles.row}><span className={styles.documentIcon}><Folder size={21} strokeWidth={1.6} /></span><span className={styles.rowText}><strong>{space.name}</strong><span>프로젝트에서 첫 기록을 시작해 보세요</span></span><ArrowUpRight className={styles.rowArrow} size={17} /></Link>
-      </li>)}</ul> : <div className={styles.welcome}><span className={styles.documentIcon}><Folder size={24} /></span><h3>함께할 공간부터 만들어 보세요</h3><p>스터디도, 팀의 회의도 프로젝트 하나로 시작해요.</p><Link href="/spaces/new" className={styles.primary}><Plus size={17} />첫 프로젝트 만들기</Link></div>}
     </section>
   </div>;
 }

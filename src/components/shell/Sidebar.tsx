@@ -38,7 +38,7 @@ export function Sidebar({
         <span className="flex-1">내 할 일</span>
         {openTaskCount > 0 && <span className="sidebar-count">{openTaskCount}</span>}
       </NavLink>
-      <NavLink href="/calendar" className={item} activeClassName={on}>
+      <NavLink href="/calendar" activePaths={["/polls"]} className={item} activeClassName={on}>
         <CalendarDays className="size-4" /> 일정
       </NavLink>
 

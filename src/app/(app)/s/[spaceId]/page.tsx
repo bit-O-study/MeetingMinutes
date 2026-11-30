@@ -68,18 +68,18 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
     <div className={cn("workspace-page project-page", PROJECT_SCOPE_CLASS[color])}>
       <header className={`project-heading ${styles.heading}`}>
         <div className={styles.identity}>
-          <ProjectIcon spaceId={spaceId} name={space.name} size="lg"  />
+          <ProjectIcon spaceId={spaceId} name={space.name} />
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-xl font-semibold tracking-tight md:text-2xl">{space.name}</h1>
+            <h1 className="break-words text-lg font-semibold tracking-tight">{space.name}</h1>
             <p>{kindLabels[space.kind]} · 멤버 {members.length}명</p>
           </div>
           <div className="hidden sm:block"><AvatarStack people={members} /></div>
         </div>
         <div className={styles.actions}>
-          <Link href={"/s/" + spaceId + "/new"} className="press inline-flex h-10 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-medium text-on-accent">
+          <Link href={"/s/" + spaceId + "/new"} className={buttonClass("primary", "sm")}>
             <Plus className="size-4" />새 노트
           </Link>
-          <Link href={"/s/" + spaceId + "/files"} className="press inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink-2">배포 파일</Link>
+          <Link href={"/s/" + spaceId + "/files"} className={buttonClass("ghost", "sm")}>배포 파일</Link>
         </div>
       </header>
 
@@ -87,8 +87,8 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
         {tabs.map((item) => (
           <Link key={item.value} href={"/s/" + spaceId + "?tab=" + item.value}
             aria-current={tab === item.value ? "page" : undefined}
-            className={cn("relative px-3 py-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent",
-              tab === item.value ? "text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-[3px] after:rounded-full after:bg-accent" : "text-ink-3 hover:text-ink-2")}>{item.label}</Link>
+            className={cn("relative px-3 py-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent",
+              tab === item.value ? "text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent" : "text-ink-3 hover:text-ink-2")}>{item.label}</Link>
         ))}
       </nav>
 
@@ -103,13 +103,15 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
             {noteRows.slice(0, 30).map((note) => (
               <li key={note.id}>
                 <Link href={"/s/" + spaceId + "/n/" + note.id} className={styles.note}>
-                  <span className="flex flex-wrap items-center gap-2">
+                  <span className={styles.noteMain}>
                     <span className={styles.noteTitle}>{note.title}</span>
+                    {note.excerpt?.trim() && <span className="line-clamp-1 break-all text-xs text-ink-3">{note.excerpt}</span>}
+                  </span>
+                  <span className={styles.noteMeta}>
                     {questionCounts[note.id] > 0 && <Badge tone="warn">질문 {questionCounts[note.id]}</Badge>}
+                    <span className="text-xs text-ink-3">{note.updatedByName ?? "이름 없음"} · {relativeTime(note.updatedAt)}</span>
                     <NoteStatusBadge status={note.status} />
                   </span>
-                  {note.excerpt?.trim() && <span className="line-clamp-2 text-[13px] leading-relaxed text-ink-2">{note.excerpt}</span>}
-                  <span className="text-xs text-ink-3">{note.updatedByName ?? "이름 없음"} · {relativeTime(note.updatedAt)}</span>
                 </Link>
               </li>
             ))}

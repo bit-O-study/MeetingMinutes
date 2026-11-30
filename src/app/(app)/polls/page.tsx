@@ -2,6 +2,8 @@ import { CalendarCheck, Plus } from "lucide-react";
 
 import Link from "@/components/PendingLink";
 import { ButtonLink } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ScheduleSwitch } from "@/components/ui/ScheduleSwitch";
 import { dayLabel, deadlineLabel } from "@/lib/poll-format";
 import { listMyPolls } from "@/lib/poll-data";
 import { cn } from "@/lib/utils";
@@ -11,12 +13,9 @@ export default async function PollsPage() {
   const polls = await listMyPolls();
   return (
     <div className="workspace-page break-keep">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="page-title">일정 투표</h1>
-        </div>
-        <ButtonLink href="/polls/new" variant="secondary" size="sm"><Plus size={17} />새 투표</ButtonLink>
-      </header>
+      <PageHeader title="일정 투표" actions={<ButtonLink href="/polls/new" size="sm"><Plus size={17} />새 투표</ButtonLink>}>
+        <ScheduleSwitch current="polls" />
+      </PageHeader>
 
       {polls.length === 0 ? (
         <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-2 px-6 py-14 text-center">
