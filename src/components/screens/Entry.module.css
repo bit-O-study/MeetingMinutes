@@ -9,8 +9,8 @@
 .orbits i:nth-child(3) { left:120px; top:80px; background:var(--ground); }
 .formSide { display:flex; justify-content:center; align-items:center; padding:48px 32px; }
 .form { width:100%; max-width:360px; display:flex; flex-direction:column; gap:28px; }
-.form h1 { font-size:28px; font-weight:700; letter-spacing:-.04em; }
-.form input { background:var(--surface); border-radius:var(--radius-control); min-height:48px; }
+.form h1 { font-size:24px; font-weight:700; letter-spacing:-.04em; }
+.form input { background:var(--surface); border-radius:var(--radius-control); min-height:44px; }
 .invite { position:relative; isolation:isolate; overflow:hidden; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; padding:40px 20px; }
 .inviteCard { width:100%; max-width:420px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); padding:32px; box-shadow:var(--shadow-panel); }
 .inviteCard h2 { font-family:var(--font-ui-sans),sans-serif; }

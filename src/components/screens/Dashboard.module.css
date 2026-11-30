@@ -1,7 +1,7 @@
 .home { width:100%; max-width:var(--page-width); margin:0 auto; padding:40px var(--page-gutter) 48px; color:var(--ink); letter-spacing:-.02em; }
 .greeting { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:24px; }
 .date { display:inline-flex; align-items:center; gap:6px; min-height:32px; color:var(--ink-2); font-size:12px; }
-.greeting h1 { font-family:var(--font-ui-sans),sans-serif; margin-top:4px; font-size:clamp(24px,2.4vw,30px); line-height:1.4; font-weight:700; letter-spacing:-.045em; }
+.greeting h1 { font-family:var(--font-ui-sans),sans-serif; margin-top:4px; font-size:22px; line-height:1.4; font-weight:700; letter-spacing:-.045em; }
 .greeting p { margin-top:8px; color:var(--ink-2); font-size:14px; line-height:1.7; }
 .section { margin-top:32px; }
 .sectionHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }

@@ -30,7 +30,7 @@ function IssueForm({ spaceId, members, issue }: { spaceId: string; members: Memb
       <label className="space-y-1 text-sm"><span>담당자</span><select name="assigneeId" defaultValue={issue?.assigneeId ?? ""} className={input}><option value="">미지정</option>{members.map((member) => <option key={member.id} value={member.id}>{member.name ?? "이름 없음"}</option>)}</select></label>
     </div>
     {state.message && <p role={state.ok ? "status" : "alert"} className="text-sm text-ink-2">{state.message}</p>}
-    <button disabled={pending} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45">{pending ? "저장 중…" : issue?.status === "raw" ? "실제 이슈로 등록" : issue ? "이슈 수정" : "이슈 등록"}</button>
+    <button disabled={pending} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg md:h-9 bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45">{pending ? "저장 중…" : issue?.status === "raw" ? "실제 이슈로 등록" : issue ? "이슈 수정" : "이슈 등록"}</button>
   </form>;
 }
 
@@ -101,7 +101,7 @@ export function IssuePanel({ spaceId, members, rows }: { spaceId: string; member
       <div><strong>후보 정리</strong><p>불필요한 후보를 선택해 정리하고, 실행할 항목은 이슈로 등록하세요.</p></div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={cleaning} checked={rawRows.every(issue => checked[issue.id] !== undefined)} onChange={event => setChecked(event.target.checked ? Object.fromEntries(rawRows.map(issue => [issue.id, issue.version])) : {})} />이 페이지 후보 전체 선택</label>
-        <button type="button" disabled={cleaning || !selectedRaw.length} onClick={() => void removeSelected()} className="min-h-11 rounded-xl bg-danger-soft px-3 text-sm text-danger disabled:opacity-45">{cleaning ? "삭제 중…" : `선택 삭제 (${selectedRaw.length})`}</button>
+        <button type="button" disabled={cleaning || !selectedRaw.length} onClick={() => void removeSelected()} className="min-h-11 rounded-lg bg-danger-soft px-3 md:min-h-9 text-sm text-danger disabled:opacity-45">{cleaning ? "삭제 중…" : `선택 삭제 (${selectedRaw.length})`}</button>
       </div>
     </div>}
     {cleanupMessage && <p role="status" className="col-span-full text-sm text-ink-2">{cleanupMessage}</p>}
@@ -112,8 +112,8 @@ export function IssuePanel({ spaceId, members, rows }: { spaceId: string; member
         <span className={styles.title}>{issue.title}</span>
         {issue.body && <span className="mt-2 block line-clamp-2 whitespace-pre-wrap break-words text-xs leading-6 text-ink-2">{issue.body}</span>}
         <span className={styles.meta}>
-          <span className={`rounded-full px-2 py-1 ${STATUS_CHIP[issue.status]}`}>{issue.status === "raw" ? "검토 대기" : ISSUE_STATUSES[issue.status]}</span>
-          {issue.status !== "raw" && <span className={`rounded-full px-2 py-1 ${PRIORITY_CHIP[issue.priority]}`}>우선순위 {ISSUE_PRIORITIES[issue.priority]}</span>}
+          <span className={`rounded-md px-2 py-0.5 ${STATUS_CHIP[issue.status]}`}>{issue.status === "raw" ? "검토 대기" : ISSUE_STATUSES[issue.status]}</span>
+          {issue.status !== "raw" && <span className={`rounded-md px-2 py-0.5 ${PRIORITY_CHIP[issue.priority]}`}>우선순위 {ISSUE_PRIORITIES[issue.priority]}</span>}
           <span>{members.find(member => member.id === issue.assigneeId)?.name ?? "담당 없음"}</span>
         </span>
       </button>
@@ -136,8 +136,8 @@ function RawIssueActions({ spaceId, issue }: { spaceId: string; issue: Issue }) 
   const [state, action, pending] = useActionState(resolveRawIssue, { ok: false, message: "" });
   return <form action={action} className="mt-3 space-y-2">
     <input type="hidden" name="spaceId" value={spaceId} /><input type="hidden" name="id" value={issue.id} /><input type="hidden" name="version" value={issue.version} />
-    <div className="flex gap-2"><button name="operation" value="complete" disabled={pending} className="rounded-xl bg-ok-soft px-3 py-2 text-sm font-bold text-ok disabled:opacity-45">{pending ? "처리 중…" : "완료 처리"}</button>
-    <button name="operation" value="delete" disabled={pending} onClick={event => { if (!window.confirm("검토 후보를 삭제할까요? 채팅 원문은 유지됩니다.")) event.preventDefault(); }} className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-bold text-danger disabled:opacity-45">삭제</button></div>
+    <div className="flex gap-2"><button name="operation" value="complete" disabled={pending} className="rounded-xl bg-ok-soft px-3 py-2 text-sm font-medium text-ok disabled:opacity-45">{pending ? "처리 중…" : "완료 처리"}</button>
+    <button name="operation" value="delete" disabled={pending} onClick={event => { if (!window.confirm("검토 후보를 삭제할까요? 채팅 원문은 유지됩니다.")) event.preventDefault(); }} className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger disabled:opacity-45">삭제</button></div>
     {state.message && <p role={state.ok ? "status" : "alert"} className="text-sm text-ink-2">{state.message}</p>}
   </form>;
 }

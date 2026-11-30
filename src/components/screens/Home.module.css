@@ -3,7 +3,7 @@
   line-height: 1.65;
 }
 .home :global(.page-title) {
-  font-size: clamp(24px, 2.5vw, 30px);
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.5;
@@ -17,7 +17,7 @@
   border-bottom: 1px solid var(--line);
 }
 .home [aria-label="프로젝트 그룹"] button {
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   min-height: 44px;
 }
 .home [data-project-target] {
@@ -29,7 +29,7 @@
 .home [data-project-target] h3 { font-size: 15px; font-weight: 600; line-height: 1.6; }
 .home [data-project-target] > button:last-child:not(:first-child) {
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 6px 8px;
   margin-inline: 6px;
   color: var(--ink-2);

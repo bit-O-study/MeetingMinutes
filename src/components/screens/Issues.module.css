@@ -1,7 +1,7 @@
 .root { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:22px; align-items:start; }
 .root.idleRoot { grid-template-columns:minmax(0,1fr); }
 .idlePanel { display:none; }
-.create { grid-column:1 / -1; justify-self:end; min-height:40px; padding:8px 18px; border-radius:9px; background:var(--accent); color:var(--on-accent); font-size:12px; font-weight:600; }
+.create { grid-column:1 / -1; justify-self:end; min-height:40px; padding:8px 18px; border-radius:var(--radius-control); background:var(--accent); color:var(--on-accent); font-size:12px; font-weight:600; }
 .list { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
 .row + .row { border-top:1px solid var(--line); }
 .row { display:flex; border-left:3px solid var(--stripe); }
@@ -15,8 +15,8 @@
 .meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:11px; color:var(--ink-2); }
 .panel { position:sticky; top:24px; padding:22px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
 .panelHead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:20px; font-size:14px; font-weight:700; }
-.panelHead button { min-width:36px; min-height:36px; border-radius:8px; color:var(--ink-2); font-size:12px; }
-.source { background:var(--ground); border-radius:10px; padding:14px; margin-bottom:22px; font-size:12px; line-height:1.8; }
+.panelHead button { min-width:36px; min-height:36px; border-radius:var(--radius-control); color:var(--ink-2); font-size:12px; }
+.source { background:var(--ground); border-radius:var(--radius-panel); padding:14px; margin-bottom:22px; font-size:12px; line-height:1.8; }
 .source p { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:8px; color:var(--ink-2); }
 .panel form > div.grid { grid-template-columns:1fr; }
 .empty { padding:32px 20px; font-size:13px; line-height:1.9; color:var(--ink-2); }

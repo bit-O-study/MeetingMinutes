@@ -59,7 +59,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <div className={styles.query}>
             <input id="search-q" name="q" type="search" defaultValue={query} maxLength={200}
               placeholder="노트 제목과 본문에서 찾기" className={inputClass + " min-w-0 flex-1"} />
-            <button type="submit" className="shrink-0 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">검색</button>
+            <button type="submit" className="shrink-0 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 md:min-h-10 text-sm font-medium text-on-accent hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">검색</button>
           </div>
         </div>
         <details open={Boolean(selectedSpace || status || from || to)} className={styles.filters}>

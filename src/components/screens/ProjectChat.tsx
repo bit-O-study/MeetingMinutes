@@ -120,7 +120,7 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
   // 재디자인(2026-10-14): 상자에 갇힌 대화(최대 높이 50vh) 대신 화면을 끝까지 쓰고, 입력칸은 아래에 붙는다.
   // 모든 화면에서 같은 메시지 메뉴를 제공해 작은 화면에서도 작업을 찾을 수 있게 한다.
   return <section aria-label="프로젝트 대화" className="flex flex-col gap-3">
-    {page * 30 < total && <Link className="self-center rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page + 1}`}>이전 대화 보기</Link>}
+    {page * 30 < total && <Link className="self-center rounded-md bg-surface px-3 py-1.5 text-xs font-medium text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page + 1}`}>이전 대화 보기</Link>}
     <ol ref={messageList} tabIndex={0} aria-label="프로젝트 메시지" className="chat-messages" onScroll={event => { const list = event.currentTarget; followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80; }}>
       {sorted.map((row, index) => {
         const mine = row.createdBy === userId;
@@ -151,7 +151,7 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
       })}
       {!sorted.length && <li className="rounded-2xl border border-line bg-surface px-4 py-8 text-center text-sm text-ink-2">첫 메시지를 남겨 보세요.</li>}
     </ol>
-    {page > 1 && <Link className="self-center rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page - 1}`}>최근 대화로</Link>}
+    {page > 1 && <Link className="self-center rounded-md bg-surface px-3 py-1.5 text-xs font-medium text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page - 1}`}>최근 대화로</Link>}
 
     {(message || pending || capturing || deleting || body.trim()) && <p data-testid="chat-feedback" role={failed ? "alert" : "status"} className={`px-3 text-xs leading-relaxed ${failed ? "text-danger" : "text-ink-3"}`}>{deleting ? "삭제 중…" : pending ? "보내는 중…" : capturing ? "이슈에 담는 중…" : message || "작성 중…"}</p>}
 
@@ -177,15 +177,15 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
       {menuFor && <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">메시지 메뉴</h2><button type="button" className="min-h-10 px-3 text-sm text-ink-2" onClick={() => setMenuFor(null)}>닫기</button></div>
         <p className="line-clamp-2 px-1 text-xs text-ink-3">{nameOf(menuFor.createdBy)} · {menuFor.body}</p>
-        <button type="button" className="press flex h-12 items-center gap-3 rounded-2xl bg-surface-2 px-4 text-sm font-bold text-ink"
+        <button type="button" className="press flex h-12 items-center gap-3 rounded-lg md:h-10 bg-surface-2 px-4 text-sm font-medium text-ink"
           onClick={async () => { try { await navigator.clipboard.writeText(menuFor.body); setMessage("복사했어요."); setFailed(false); } catch { setMessage("복사하지 못했습니다. 다시 시도해 주세요."); setFailed(true); } setMenuFor(null); }}>
           <Copy className="size-4" />복사
         </button>
-        {!menuFor.issueId && <button type="button" disabled={capturing !== null} className="press flex h-12 items-center gap-3 rounded-2xl bg-accent-soft px-4 text-left text-sm font-bold text-accent"
+        {!menuFor.issueId && <button type="button" disabled={capturing !== null} className="press flex h-12 items-center gap-3 rounded-lg md:h-10 bg-accent-soft px-4 text-left text-sm font-medium text-accent"
           onClick={() => { const id = menuFor.id; setMenuFor(null); void capture(id); }}>
           <Flag className="size-4" /><span>검토함에 담기<span className="block text-xs font-medium opacity-80">후속 작업이 필요한 대화만 담아 주세요</span></span>
         </button>}
-        {menuFor.createdBy === userId && <button type="button" disabled={deleting || capturing !== null} onClick={() => void remove(menuFor)} className="press flex min-h-12 items-center gap-3 rounded-2xl bg-danger-soft px-4 text-sm font-bold text-danger disabled:opacity-45"><Trash2 className="size-4" />메시지 삭제</button>}
+        {menuFor.createdBy === userId && <button type="button" disabled={deleting || capturing !== null} onClick={() => void remove(menuFor)} className="press flex min-h-12 items-center gap-3 rounded-2xl bg-danger-soft px-4 text-sm font-medium text-danger disabled:opacity-45"><Trash2 className="size-4" />메시지 삭제</button>}
       </div>}
     </dialog>
   </section>;

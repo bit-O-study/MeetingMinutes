@@ -1,6 +1,6 @@
-.page { width:100%; max-width:960px; margin-inline:auto; padding:40px var(--page-gutter) 56px; }
+.page { width:100%; max-width:960px; margin-inline:auto; padding:28px var(--page-gutter) 48px; }
 .header { margin-bottom:28px; }
-.header h1 { font-size:28px; font-weight:700; letter-spacing:-.04em; color:var(--ink); }
+.header h1 { font-size:22px; font-weight:700; letter-spacing:-.03em; color:var(--ink); }
 .header p { margin-top:8px; font-size:14px; color:var(--ink-2); }
 .form { display:flex; flex-direction:column; gap:16px; margin-bottom:28px; }
 .query { display:flex; gap:10px; }
@@ -29,3 +29,4 @@
 @media(max-width:767px) { .page { padding:24px 20px 40px; } .header h1 { font-size:24px; } .result { padding:16px; } }
 @media(max-width:479px) { .filterFields { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:359px) { .page { padding-inline:16px; } }
+@media(min-width:768px) and (pointer:fine) { .input { min-height:40px; padding-block:7px; } .filterChip { min-height:32px; padding-block:4px; } .more { min-height:36px; padding-block:6px; } .result { padding:12px 16px; } }
