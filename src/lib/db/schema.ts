@@ -617,3 +617,26 @@ export const pollUnavailableDays = pgTable("poll_unavailable_days", {
 
 export type Poll = typeof polls.$inferSelect;
 export type PollParticipant = typeof pollParticipants.$inferSelect;
+
+/* ────────────────────────────────────────────────────────────
+   노트 댓글 · 즐겨찾기
+   ──────────────────────────────────────────────────────────── */
+
+/** 노트에 다는 댓글. 권한은 노트와 같다(스페이스 멤버). 본문은 일반 텍스트다. */
+export const noteComments = pgTable("note_comments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  noteId: uuid("note_id").notNull().references(() => notes.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("note_comments_note_idx").on(t.noteId, t.createdAt),
+  check("note_comments_body_check", sql`length(trim(${t.body})) BETWEEN 1 AND 2000`),
+]).enableRLS();
+
+/** 내 즐겨찾기. 개인 표시일 뿐이라 열람 권한은 조회할 때 멤버십으로 다시 확인한다. */
+export const noteFavorites = pgTable("note_favorites", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  noteId: uuid("note_id").notNull().references(() => notes.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.noteId] })]).enableRLS();

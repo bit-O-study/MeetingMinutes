@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { CalendarDays, CheckSquare, Home, Plus } from "lucide-react";
+import { CalendarDays, CheckSquare, Home, Plus, Star } from "lucide-react";
 
 import type { Space } from "@/lib/db/schema";
 import { NavLink } from "@/components/shell/NavLink";
@@ -19,7 +19,9 @@ export function Sidebar({
   spaces,
   openTaskCount,
   user,
+  favorites,
 }: {
+  favorites: { id: string; title: string; spaceId: string }[];
   spaces: Space[];
   openTaskCount: number;
   user: { id: string; name?: string | null; image?: string | null };
@@ -41,6 +43,14 @@ export function Sidebar({
       <NavLink href="/calendar" activePaths={["/polls"]} className={item} activeClassName={on}>
         <CalendarDays className="size-4" /> 일정
       </NavLink>
+
+      {favorites.length > 0 && <div className="sidebar-label">즐겨찾기</div>}
+      {favorites.map((note) => (
+        <NavLink key={note.id} href={`/s/${note.spaceId}/n/${note.id}`} className={item} activeClassName={on}>
+          <Star className="size-3.5" aria-hidden="true" />
+          <span className="min-w-0 truncate">{note.title}</span>
+        </NavLink>
+      ))}
 
       <div className="sidebar-label">
         <Link href="/projects" className="hover:text-ink-2">프로젝트</Link>
