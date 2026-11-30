@@ -55,6 +55,6 @@
 .greeting .primary { flex-shrink:0; margin:0; min-height:36px; border-radius:var(--radius-control); }
 @media(pointer:coarse) { .focus li { min-height:44px; } .greeting .primary { min-height:44px; } }
 @media(max-width:1000px) { .home { padding-inline:28px; } .overview { grid-template-columns:minmax(0,1fr); }   }
-@media(max-width:767px) { .greeting { align-items:flex-start; } .greeting { flex-wrap:wrap; } .greeting .primary { font-size:13px; padding:10px 14px; } .greeting p { font-size:13px; } .focus { padding:18px; } .focus li a { display:block; } .focus li span { display:inline-block; margin-top:2px; } }
+@media(max-width:767px) { .greeting { align-items:flex-start; } .greeting { flex-wrap:wrap; } .greeting .primary { font-size:13px; padding:10px 14px; } .greeting p { font-size:13px; } .focus { padding:18px; } .focus li a { display:block; } .focus li strong { display:block; } .focus li span { display:inline-block; margin-top:2px; } }
 @media(max-width:767px) { .home { padding:24px 20px 24px; } .greeting { margin-bottom:26px; } .section { margin-top:24px; } .row { gap:10px; min-height:52px; } }
 @media(max-width:359px) { .home { padding-inline:16px; } .rows { padding-inline:12px; } .row { gap:9px; } .documentIcon { width:36px; height:42px; } .rowText strong { font-size:14px; } }

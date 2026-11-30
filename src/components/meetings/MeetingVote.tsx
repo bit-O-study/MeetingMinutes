@@ -65,6 +65,8 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
   const router = useRouter();
   const { meeting, members, myUserId, canManage, busy } = detail;
   const polling = meeting.status === "polling";
+  /** 조율 없이 잡은 약속. 후보가 그 날짜뿐이라 칠하기·추천이 의미 없다. */
+  const direct = meeting.status === "confirmed" && meeting.windowStart === meeting.confirmedStart && meeting.windowEnd === meeting.confirmedEnd;
   const memberIds = useMemo(() => members.map((m) => m.id), [members]);
   const nameOf = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
 
@@ -178,7 +180,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-ink-2">
               <span className="inline-flex items-center gap-1.5"><span className="sr-only">후보 </span>{dayRangeLabel(meeting.windowStart, meeting.windowEnd)}{meeting.spanDays > 1 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-black text-accent">{meeting.spanDays}일 연속</span>}</span>
               {meeting.location && <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]"><MapPin aria-hidden="true" className="size-4 shrink-0 text-ink-3" /><span className="sr-only">장소 </span>{meeting.location}</span>}
-              <span className="inline-flex items-center gap-1.5 tabular-nums"><Users aria-hidden="true" className="size-4 text-ink-3" /><span className="sr-only">응답 </span>{respondedIds.size}/{members.length}</span>
+              {!direct && <span className="inline-flex items-center gap-1.5 tabular-nums"><Users aria-hidden="true" className="size-4 text-ink-3" /><span className="sr-only">응답 </span>{respondedIds.size}/{members.length}</span>}
               {meeting.respondBy && polling && (
                 <span className={cn("inline-flex items-center gap-1.5", pastDeadline && "font-black text-warn")}>
                   <Clock aria-hidden="true" className="size-4" />
@@ -200,7 +202,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
             </div>
             <div className="flex flex-wrap items-start gap-2">
               {meeting.noteId && <Link href={`/s/${spaceId}/n/${meeting.noteId}`} aria-label="회의록 열기" title="회의록" className="press grid size-11 place-items-center rounded-full bg-surface shadow-sm hover:bg-surface-2"><FileText className="size-5" /></Link>}
-              {canManage && <ManageButtons meetingId={meeting.id} reopen={meeting.windowStart !== meeting.confirmedStart || meeting.windowEnd !== meeting.confirmedEnd} preview={preview} />}
+              {canManage && <ManageButtons meetingId={meeting.id} reopen={!direct} preview={preview} />}
             </div>
           </section>
         )}
@@ -238,7 +240,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
       )}
       {error && save !== "error" && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger">{error}</p>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      {!direct && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 overflow-hidden rounded-3xl bg-surface p-2 shadow-sm md:p-4">
           <div role="grid" aria-label="후보 날짜" onPointerUp={() => { painting.current = false; }} onPointerLeave={() => { painting.current = false; }} className="select-none">
             <div role="row" className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-3">
@@ -356,7 +358,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
           )}
 
         </aside>
-      </div>
+      </div>}
 
       {confirming && (
         <ConfirmSheet window={confirming} meetingId={meeting.id} members={members} votes={votes} preview={preview} onClose={() => setConfirming(null)} />

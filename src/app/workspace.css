@@ -68,7 +68,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
 .recent-note { transition:background 160ms; }
 .recent-note:hover { background:var(--surface-2); }
 .project-heading { padding:0 0 4px; color:var(--ink); }
-.project-heading h1 { font-family:var(--font-ui-sans),sans-serif; font-size:clamp(24px,2.4vw,30px); letter-spacing:-.04em; }
+.project-heading h1 { font-family:var(--font-ui-sans),sans-serif; font-size:19px; letter-spacing:-.03em; }
 .section-tabs { position:sticky; top:var(--header-height); z-index:10; display:flex; gap:8px; overflow-x:auto; min-width:0; border-bottom:1px solid var(--line); background:var(--ground); scrollbar-width:thin; }
 .section-tabs > a { flex-shrink:0; padding-inline:16px; }
 .project-page .ui-card { background:var(--surface); }
@@ -116,7 +116,6 @@ button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
   .planner-overview > div { grid-column:1 / -1; }
   .planner-overview-stat { padding-left:0; border-left:0; }
   .planner-overview-stat + .planner-overview-stat { border-left:1px solid var(--line); padding-left:20px; }
-  .project-heading h1 { font-size:24px; }
   .section-tabs { gap:0; }
   .section-tabs > a { padding-inline:12px; }
 }

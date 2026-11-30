@@ -93,7 +93,7 @@ export function NoteHeader({
       </div>
 
       {/* 제목과 속성은 본문과 같은 폭·같은 왼쪽 선에 맞춘다. */}
-      <div className="mx-auto w-full max-w-[720px] min-w-0 px-4 pb-4 pt-5 md:px-6">
+      <div className="w-full max-w-[760px] min-w-0 px-3 pb-4 pt-5 md:px-5">
         {editing ? (
           <input
             autoFocus

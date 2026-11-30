@@ -409,7 +409,7 @@ export function NoteWorkspace({
           <div className="ml-auto max-w-full"><AvatarStack people={peers.map((p) => ({ id: p.id, name: p.name, image: p.image }))} /></div>
         </div>
         {/* 본문 줄 길이를 680px 안팎으로 묶는다 — 넓은 화면에서 한 줄이 너무 길면 읽기 어렵다(재디자인). */}
-        <div className="mx-auto w-full max-w-[720px] min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+        <div className="w-full max-w-[760px] min-w-0 flex-1 overflow-y-auto px-3 py-5 md:px-5">
           {(saveError || taskError) && <p role="alert" className="mb-3 rounded-2xl bg-warn-soft p-3 text-sm font-semibold text-warn">{saveError || taskError}</p>}
           {!syncedAt && (
             <div aria-busy={!connectionSlow}>
