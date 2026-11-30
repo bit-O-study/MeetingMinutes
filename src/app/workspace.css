@@ -139,3 +139,18 @@ input[type="checkbox"].status-check { appearance:none; width:16px; height:16px; 
 input[type="checkbox"].status-check:checked { border-color:var(--ok); background:var(--ok); box-shadow:inset 0 0 0 2.5px var(--surface); }
 input[type="checkbox"].status-check[data-overdue="true"] { border-color:var(--danger); }
 input[type="checkbox"].status-check:disabled { opacity:.5; cursor:wait; }
+
+.chat-dock { display:flex; flex-direction:column; gap:8px; min-width:0; }
+/* 휴대폰 대화: 입력칸은 화면 아래에 고정한다. 입력 중에는 제목·탭·아래 메뉴를 접어 대화에 자리를 준다. */
+@media(max-width:767px) {
+  .chat-dock { position:fixed; left:0; right:0; bottom:var(--bottom-nav-height); z-index:31; padding:8px 12px; border-top:1px solid var(--line); background:var(--ground); }
+  .project-page:has(.chat-dock) { padding-bottom:72px; }
+  .chat-messages { height:clamp(160px,calc(100dvh - var(--header-height) - var(--bottom-nav-height) - 320px),640px); }
+  :root:has(.chat-dock:focus-within) { --bottom-nav-height:0px; }
+  :root:has(.chat-dock:focus-within) :is(.app-bottomnav,.project-heading,.section-tabs) { display:none; }
+  :root:has(.chat-dock:focus-within) .chat-dock { padding-bottom:calc(8px + var(--safe-bottom)); }
+  :root:has(.chat-dock:focus-within) .project-page { gap:8px; padding-top:8px; }
+  :root:has(.chat-dock:focus-within) .chat-messages { height:max(120px,calc(100dvh - var(--header-height) - var(--safe-bottom) - 130px)); }
+}
+/* 바깥 테두리가 초점을 알려 주므로 안쪽 입력칸의 선은 겹쳐 그리지 않는다. */
+.chat-composer textarea:focus-visible { outline:none; }

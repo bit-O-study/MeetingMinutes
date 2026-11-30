@@ -42,6 +42,7 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messageList = useRef<HTMLOListElement>(null);
   const followLatest = useRef(true);
+  const listHeight = useRef(0);
   function startPress(row: Message) {
     if (pressTimer.current) clearTimeout(pressTimer.current);
     pressTimer.current = setTimeout(() => setMenuFor(row), 450);
@@ -55,6 +56,17 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
     const list = messageList.current;
     if (page === 1 && list && followLatest.current) list.scrollTop = list.scrollHeight;
   }, [page, rows.length]);
+  useEffect(() => {
+    const list = messageList.current;
+    if (!list) return;
+    // 키보드나 입력 모드로 목록 높이가 바뀐다. 최신을 보던 중이면 바뀐 높이에서도 최신을 보여 준다.
+    const observer = new ResizeObserver(() => {
+      listHeight.current = list.clientHeight;
+      if (followLatest.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
   const captureLock = useRef(false);
   useEffect(() => {
     const timer = setInterval(() => { if (!document.hidden && !composing.current && !sending.current) router.refresh(); }, 10000);
@@ -121,7 +133,7 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
   // 모든 화면에서 같은 메시지 메뉴를 제공해 작은 화면에서도 작업을 찾을 수 있게 한다.
   return <section aria-label="프로젝트 대화" className="flex flex-col gap-3">
     {page * 30 < total && <Link className="self-center rounded-md bg-surface px-3 py-1.5 text-xs font-medium text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page + 1}`}>이전 대화 보기</Link>}
-    <ol ref={messageList} tabIndex={0} aria-label="프로젝트 메시지" className="chat-messages" onScroll={event => { const list = event.currentTarget; followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80; }}>
+    <ol ref={messageList} tabIndex={0} aria-label="프로젝트 메시지" className="chat-messages" onScroll={event => { const list = event.currentTarget; /* 높이가 바뀌며 생긴 스크롤은 사용자가 올린 것이 아니다. */ if (list.clientHeight !== listHeight.current) return; followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80; }}>
       {sorted.map((row, index) => {
         const mine = row.createdBy === userId;
         const showName = !mine && (index === 0 || sorted[index - 1].createdBy !== row.createdBy);
@@ -153,25 +165,28 @@ export function ProjectChat({ spaceId, userId, members, rows, total, page }: {
     </ol>
     {page > 1 && <Link className="self-center rounded-md bg-surface px-3 py-1.5 text-xs font-medium text-ink-2" href={`/s/${spaceId}?tab=chat&page=${page - 1}`}>최근 대화로</Link>}
 
-    {(message || pending || capturing || deleting || body.trim()) && <p data-testid="chat-feedback" role={failed ? "alert" : "status"} className={`px-3 text-xs leading-relaxed ${failed ? "text-danger" : "text-ink-3"}`}>{deleting ? "삭제 중…" : pending ? "보내는 중…" : capturing ? "이슈에 담는 중…" : message || "작성 중…"}</p>}
+    {/* 휴대폰에서는 이 묶음이 화면 아래에 고정된다. 키보드가 올라와도 입력칸이 밀려 내려가지 않는다. */}
+    <div className="chat-dock">
+      {(message || pending || capturing || deleting || body.trim()) && <p data-testid="chat-feedback" role={failed ? "alert" : "status"} className={`px-3 text-xs leading-relaxed ${failed ? "text-danger" : "text-ink-3"}`}>{deleting ? "삭제 중…" : pending ? "보내는 중…" : capturing ? "이슈에 담는 중…" : message || "작성 중…"}</p>}
 
-    <form onSubmit={event => { event.preventDefault(); void send(); }}
-      className="chat-composer flex items-end gap-2 p-2">
-      <label htmlFor="project-message" className="sr-only">메시지</label>
-      <textarea ref={input} id="project-message" value={body} readOnly={pending} maxLength={10000} rows={1}
-        onChange={event => { setBody(event.target.value); if (!failed) setMessage(""); }}
-        onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
-        onKeyDown={event => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing && event.keyCode !== 229 && !composing.current) { event.preventDefault(); void send(); }
-        }}
-        placeholder="메시지 보내기"
-        className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base text-ink placeholder:text-ink-3 focus:outline-none [field-sizing:content]" />
-      <button disabled={pending || !body.trim()} aria-label={pending ? "전송 중" : "전송"}
-        className="press grid size-10 flex-none place-items-center rounded-2xl bg-accent text-on-accent disabled:opacity-40">
-        <ArrowUp className="size-5" />
-      </button>
-    </form>
-    <p className="hidden px-2 text-xs text-ink-3 md:block">Enter 줄바꿈 · Ctrl/⌘ + Enter 전송</p>
+      <form onSubmit={event => { event.preventDefault(); void send(); }}
+        className="chat-composer flex items-end gap-2 p-2">
+        <label htmlFor="project-message" className="sr-only">메시지</label>
+        <textarea ref={input} id="project-message" value={body} readOnly={pending} maxLength={10000} rows={1}
+          onChange={event => { setBody(event.target.value); if (!failed) setMessage(""); }}
+          onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
+          onKeyDown={event => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing && event.keyCode !== 229 && !composing.current) { event.preventDefault(); void send(); }
+          }}
+          placeholder="메시지 보내기"
+          className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base text-ink placeholder:text-ink-3 focus:outline-none [field-sizing:content]" />
+        <button disabled={pending || !body.trim()} aria-label={pending ? "전송 중" : "전송"}
+          className="press grid size-10 flex-none place-items-center rounded-2xl bg-accent text-on-accent disabled:opacity-40">
+          <ArrowUp className="size-5" />
+        </button>
+      </form>
+      <p className="hidden px-2 text-xs text-ink-3 md:block">Enter 줄바꿈 · Ctrl/⌘ + Enter 전송</p>
+    </div>
 
     <dialog ref={menuDialog} onCancel={() => setMenuFor(null)} onClose={() => setMenuFor(null)} aria-label="메시지 메뉴" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-4 text-ink shadow-float backdrop:bg-ink/40">
       {menuFor && <div className="flex flex-col gap-3">
