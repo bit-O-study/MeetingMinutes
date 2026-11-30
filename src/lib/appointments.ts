@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-import { daysInclusive, isIsoDay } from "./calendar-dates";
+import { addDays, daysInclusive, isIsoDay } from "./calendar-dates";
 
 const day = z.string().refine(isIsoDay, "날짜를 확인해 주세요.");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "시각을 확인해 주세요.");
@@ -20,6 +20,13 @@ const fields = {
   from: time.nullable(),
   to: time.nullable(),
 };
+
+export const MAX_REPEAT_WEEKS = 12;
+
+/** 반복 회차의 날짜들. 첫 회차를 포함한다. */
+export function weeklyDates(start: string, end: string, weeks: number): { start: string; end: string }[] {
+  return Array.from({ length: weeks }, (_, i) => ({ start: addDays(start, i * 7), end: addDays(end, i * 7) }));
+}
 
 type Times = { start: string; end: string; from: string | null; to: string | null };
 
@@ -37,7 +44,13 @@ function checkTimes(value: Times, ctx: z.RefinementCtx) {
 }
 
 export const appointmentInput = z
-  .object({ spaceId: z.string().uuid(), createNote: z.boolean(), ...fields })
+  .object({
+    spaceId: z.string().uuid(),
+    createNote: z.boolean(),
+    /** 매주 같은 요일에 만들 횟수. 1이면 반복 없음. 각 회차는 따로 수정·취소하는 별개의 약속이다. */
+    repeatWeeks: z.number().int().min(1).max(MAX_REPEAT_WEEKS).default(1),
+    ...fields,
+  })
   .strict()
   .superRefine(checkTimes);
 

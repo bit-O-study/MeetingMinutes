@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appointmentInput } from "./appointments";
+import { appointmentInput, weeklyDates } from "./appointments";
 
 const base = { spaceId: "3f0e8a52-6f0a-4c47-9d0b-1c2f6a1f5b10", title: "스터디", location: "", memo: "", start: "2026-12-10", end: "2026-12-10", from: "19:00", to: "21:00", createNote: false };
 const ok = (patch: object) => appointmentInput.safeParse({ ...base, ...patch }).success;
@@ -19,4 +19,15 @@ test("바로 잡는 약속: 뒤집힌 날짜·시각, 8일 이상, 여러 날 �
   assert.equal(ok({ start: "2026-02-31" }), false);
   assert.equal(ok({ createdBy: "x" }), false);
   assert.equal(ok({ title: "  " }), false);
+});
+
+test("매주 반복: 첫 회차를 포함해 7일 간격이고 달·해를 넘겨도 맞는다", () => {
+  assert.deepEqual(weeklyDates("2026-12-24", "2026-12-25", 3), [
+    { start: "2026-12-24", end: "2026-12-25" },
+    { start: "2026-12-31", end: "2027-01-01" },
+    { start: "2027-01-07", end: "2027-01-08" },
+  ]);
+  assert.equal(ok({ repeatWeeks: 12 }), true);
+  assert.equal(ok({ repeatWeeks: 13 }), false);
+  assert.equal(ok({ repeatWeeks: 0 }), false);
 });

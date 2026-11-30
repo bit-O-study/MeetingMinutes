@@ -4,8 +4,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { requireSpaceMember, type SpaceAccess } from "@/lib/access";
-import { appointmentInput, appointmentUpdateInput, attendanceInput } from "@/lib/appointments";
-import { dayRangeLabel, daysInclusive } from "@/lib/calendar-dates";
+import { appointmentInput, appointmentUpdateInput, attendanceInput, weeklyDates } from "@/lib/appointments";
+import { dayRangeLabel, daysInclusive, shortDay } from "@/lib/calendar-dates";
 import { db } from "@/lib/db";
 import { meetingResponses, meetings, projectMessages, spaces } from "@/lib/db/schema";
 import { createMeetingNote } from "@/lib/meeting-note";
@@ -48,35 +48,40 @@ export async function createAppointment(input: unknown): Promise<MeetingResult> 
   const access = await requireSpaceMember(data.spaceId);
   if (data.start < todayInSeoul()) return { ok: false, message: "지난 날짜에는 약속을 잡을 수 없어요." };
 
+  const dates = weeklyDates(data.start, data.end, data.repeatWeeks);
   const id = await db.transaction(async (tx) => {
-    const [row] = await tx
+    const rows = await tx
       .insert(meetings)
-      .values({
+      .values(dates.map((date) => ({
         spaceId: data.spaceId,
         title: data.title,
         location: data.location,
         memo: data.memo,
-        status: "confirmed",
-        spanDays: daysInclusive(data.start, data.end),
-        windowStart: data.start,
-        windowEnd: data.end,
+        status: "confirmed" as const,
+        spanDays: daysInclusive(date.start, date.end),
+        windowStart: date.start,
+        windowEnd: date.end,
         createdBy: access.userId,
-        confirmedStart: data.start,
-        confirmedEnd: data.end,
+        confirmedStart: date.start,
+        confirmedEnd: date.end,
         confirmedFrom: data.from,
         confirmedTo: data.to,
         confirmedAt: new Date(),
-      })
-      .returning({ id: meetings.id });
+      })))
+      .returning({ id: meetings.id, start: meetings.confirmedStart });
+    const first = rows.find((row) => row.start === data.start)!;
+    // 회의록은 첫 회차에만 만든다. 몇 주 뒤의 빈 노트를 미리 쌓지 않는다.
     const noteId = data.createNote
-      ? await createMeetingNote(tx, { id: row.id, spaceId: data.spaceId, title: data.title }, access, data.start)
+      ? await createMeetingNote(tx, { id: first.id, spaceId: data.spaceId, title: data.title }, access, data.start)
       : null;
+    // 공지는 회차 수와 관계없이 한 번만 올린다.
     const lines = [`[약속] ${data.title}`, whenText(data.start, data.end, data.from, data.to)];
+    if (data.repeatWeeks > 1) lines.push(`매주 ${data.repeatWeeks}회 · 마지막 ${shortDay(dates.at(-1)!.start)}`);
     if (data.location) lines.push(`장소 ${data.location}`);
-    lines.push(`참석 여부를 알려 주세요: /s/${data.spaceId}/m/${row.id}`);
+    lines.push(`참석 여부를 알려 주세요: /s/${data.spaceId}/m/${first.id}`);
     if (noteId) lines.push(`회의록: /s/${data.spaceId}/n/${noteId}`);
     await postChat(tx, data.spaceId, access.userId, lines);
-    return row.id;
+    return first.id;
   });
   revalidate(data.spaceId, id);
   return { ok: true, id };

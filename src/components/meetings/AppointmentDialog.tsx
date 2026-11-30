@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 
 import { buttonClass } from "@/components/ui/Button";
 import { createAppointment, updateAppointment } from "@/lib/actions/appointments";
+import { MAX_REPEAT_WEEKS } from "@/lib/appointments";
 import { createMeeting } from "@/lib/actions/meetings";
 import { addDays, daysInclusive } from "@/lib/calendar-dates";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function AppointmentDialog({ spaceId, today, mode = "direct", day, editin
   const [from, setFrom] = useState(editing?.from ?? "19:00");
   const [to, setTo] = useState(editing?.to ?? "21:00");
   const [createNote, setCreateNote] = useState(true);
+  const [repeatWeeks, setRepeatWeeks] = useState(1);
   const [windowEnd, setWindowEnd] = useState(addDays(first, 13));
   const [spanDays, setSpanDays] = useState(1);
   const [respondBy, setRespondBy] = useState("");
@@ -75,7 +77,7 @@ export function AppointmentDialog({ spaceId, today, mode = "direct", day, editin
         const result = editing
           ? await updateAppointment({ meetingId: editing.meetingId, version: editing.version, title, location, memo, ...times })
           : direct
-            ? await createAppointment({ spaceId, title, location, memo, createNote, ...times })
+            ? await createAppointment({ spaceId, title, location, memo, createNote, repeatWeeks, ...times })
             : await createMeeting({
                 spaceId, title, location, memo, spanDays,
                 windowStart: start, windowEnd,
@@ -156,9 +158,19 @@ export function AppointmentDialog({ spaceId, today, mode = "direct", day, editin
           </>
         )}
 
+        {direct && !editing && (
+          <label className={LABEL}>반복
+            <select value={repeatWeeks} onChange={(e) => setRepeatWeeks(Number(e.target.value))} className={FIELD}>
+              <option value={1}>반복 안 함</option>
+              {Array.from({ length: MAX_REPEAT_WEEKS - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>매주 {n}회</option>)}
+            </select>
+          </label>
+        )}
+
         <input aria-label="장소" placeholder="장소 또는 링크 (선택)" maxLength={200} value={location} onChange={(e) => setLocation(e.target.value)} className={FIELD} />
         <textarea aria-label="메모" placeholder="메모 (선택)" maxLength={4000} rows={2} value={memo} onChange={(e) => setMemo(e.target.value)} className={cn(FIELD, "h-auto py-2 md:h-auto")} />
-        {direct && !editing && <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={createNote} onChange={(e) => setCreateNote(e.target.checked)} />회의록 노트도 만들기</label>}
+        {direct && !editing && <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={createNote} onChange={(e) => setCreateNote(e.target.checked)} />회의록 노트도 만들기{repeatWeeks > 1 ? " (첫 회차)" : ""}</label>}
+        {direct && !editing && repeatWeeks > 1 && <p className="text-xs text-ink-3">회차마다 따로 참석을 받고, 수정·취소도 하나씩 해요.</p>}
 
         {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <button type="submit" disabled={pending} className={buttonClass("primary", "md", "w-full")}>
