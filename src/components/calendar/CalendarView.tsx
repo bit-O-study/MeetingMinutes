@@ -14,7 +14,6 @@ import { occursOnDay, PERSONAL_LAYER, type CalendarEntry, type LinkTarget } from
 import { monthWeeks, weekDays } from "@/lib/calendar-layout";
 import type { PlannerItem } from "@/lib/planner";
 import { cn } from "@/lib/utils";
-import { ScheduleSwitch } from "@/components/ui/ScheduleSwitch";
 
 import { DayPanel } from "./DayPanel";
 import { layerStyle } from "./layer";
@@ -187,7 +186,6 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
         <Link href={todayHref} aria-label="오늘로" className="press inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
 
         <div className="ml-auto flex items-center gap-1">
-          <div className="mr-1"><ScheduleSwitch current="calendar" /></div>
           {summary && (
             <p className="mr-2 flex items-center gap-2.5 text-xs font-semibold tabular-nums text-ink-2 max-sm:hidden" aria-label={`오늘 일정 ${summary.events}개, 할 일 ${summary.tasks}개, 지연 ${summary.overdue}개`}>
               <span className="inline-flex items-center gap-1" title="오늘 일정"><CalendarDays aria-hidden="true" className="size-3.5 text-ink-3" />{summary.events}</span>
@@ -237,7 +235,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
             <div className={MENU}>
               <button type="button" onClick={() => create("event", selectedDay)} className={MENU_ROW}><CalendarPlus className="size-[1.1rem] text-accent" aria-hidden="true" />일정</button>
               <button type="button" onClick={() => create("task", selectedDay)} className={MENU_ROW}><ListPlus className="size-[1.1rem] text-accent" aria-hidden="true" />할 일</button>
-              {spaces.length > 0 && <p className="mx-3 mt-1 border-t border-line pt-2 text-xs font-semibold text-ink-3">모임</p>}
+              {spaces.length > 0 && <p className="mx-3 mt-1 border-t border-line pt-2 text-xs font-semibold text-ink-3">그룹 약속</p>}
               {spaces.map((space) => (
                 <Link key={space.id} href={`/s/${space.id}?tab=meetings&new=1&start=${selectedDay}`} className={MENU_ROW}><Users className="size-[1.1rem] text-accent" aria-hidden="true" /><span className="min-w-0 truncate">{space.label}</span></Link>
               ))}

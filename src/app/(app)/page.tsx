@@ -11,6 +11,7 @@ import { personalTaskItems, calendarItems } from "@/lib/planner-data";
 import { HomeProjects } from "@/components/screens/HomeProjects";
 import { HomeFocus } from "@/components/screens/HomeFocus";
 import { listMyProjectFolders } from "@/lib/actions/project-folders";
+import { todaysAppointments } from "@/lib/today-appointments";
 import { occursOn, plannerWhen } from "@/lib/planner";
 import { relativeTime, todayInSeoul } from "@/lib/utils";
 
@@ -36,7 +37,11 @@ export default async function HomePage() {
   ]) : [[], []];
   const noteCounts = new Map(counts.map(row => [row.spaceId, row.total]));
   const kindLabels = { study: "스터디", handover: "인수인계", general: "일반" };
-  const agenda = calendar.filter(item => occursOn(item, today) && !item.done);
+  const appointments = await todaysAppointments(today);
+  const agenda = [
+    ...appointments.map(a => ({ key: a.id, href: `/s/${a.spaceId}/m/${a.id}`, when: a.from && a.to ? `${a.from} – ${a.to}` : "종일", title: a.title, note: a.needsMyAnswer ? "응답 필요" : names.get(a.spaceId) ?? "" })),
+    ...calendar.filter(item => occursOn(item, today) && !item.done).map(item => ({ key: item.id, href: `/calendar?day=${today}`, when: plannerWhen(item), title: item.title, note: "" })),
+  ];
   const focus = [
     ...projectTasks.map(({ task }) => ({ id: task.id, title: task.body, context: names.get(task.spaceId) ?? "프로젝트", due: task.dueDate, href: `/s/${task.spaceId}/n/${task.noteId}` })),
     ...personal.items.slice(0, 5).map(item => ({ id: item.id, title: item.title, context: "개인 할 일", due: item.endDate ?? item.date, href: "/tasks", version: item.version })),
@@ -69,8 +74,8 @@ export default async function HomePage() {
       <div className={styles.column}>
         <section className={styles.agenda} aria-label="오늘의 일정">
           <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
-          {agenda.length ? agenda.slice(0, 3).map(item => <Link href={`/calendar?day=${today}`} key={item.id} className={styles.agendaItem}><small>{plannerWhen(item)}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
-          {agenda.length > 3 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 3}개 더 보기 →</Link>}
+          {agenda.length ? agenda.slice(0, 4).map(item => <Link href={item.href} key={item.key} className={styles.agendaItem}><small>{item.when}{item.note && ` · ${item.note}`}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
+          {agenda.length > 4 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 4}개 더 보기 →</Link>}
         </section>
         <section aria-labelledby="resume-heading" className={styles.section}>
           <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 작업하기</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>

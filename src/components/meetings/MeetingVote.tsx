@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 
 import { Avatar } from "@/components/ui/Avatar";
 import { cancelMeeting, confirmMeeting, reopenMeeting, setMeetingResponses } from "@/lib/actions/meetings";
+import { Attendance } from "./Attendance";
 import { addDays, dayRangeLabel, shortDay, startOfWeek, weekdayLabel } from "@/lib/calendar-dates";
 import { weekDays } from "@/lib/calendar-layout";
 import { heatLevel, isPastDeadline, rankWindows, tallyDay, windowStatus, type Answer, type RankedWindow, type Votes } from "@/lib/meetings";
@@ -199,10 +200,11 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
             </div>
             <div className="flex flex-wrap items-start gap-2">
               {meeting.noteId && <Link href={`/s/${spaceId}/n/${meeting.noteId}`} aria-label="회의록 열기" title="회의록" className="press grid size-11 place-items-center rounded-full bg-surface shadow-sm hover:bg-surface-2"><FileText className="size-5" /></Link>}
-              {canManage && <ManageButtons meetingId={meeting.id} reopen preview={preview} />}
+              {canManage && <ManageButtons meetingId={meeting.id} reopen={meeting.windowStart !== meeting.confirmedStart || meeting.windowEnd !== meeting.confirmedEnd} preview={preview} />}
             </div>
           </section>
         )}
+        {meeting.status === "confirmed" && meeting.confirmedStart && <Attendance key={`${meeting.version}:${meeting.confirmedStart}`} detail={detail} spaceId={spaceId} preview={preview} />}
         {meeting.status === "cancelled" && <p className="rounded-2xl bg-surface-2 p-4 text-sm font-bold text-ink-2">취소된 모임이에요.</p>}
       </header>
 

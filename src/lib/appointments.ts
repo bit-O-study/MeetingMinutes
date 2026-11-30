@@ -1,0 +1,51 @@
+/**
+ * 바로 잡는 약속과 참석의 입력 규칙. DB·React 와 무관해서 단위 테스트로 고정한다.
+ *
+ * 날짜가 이미 정해진 약속은 조율을 거치지 않고 처음부터 confirmed 로 저장한다.
+ * 테이블은 조율(meetings)과 같고, 후보 기간을 약속 날짜와 똑같이 둔다.
+ */
+import { z } from "zod";
+
+import { daysInclusive, isIsoDay } from "./calendar-dates";
+
+const day = z.string().refine(isIsoDay, "날짜를 확인해 주세요.");
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "시각을 확인해 주세요.");
+
+const fields = {
+  title: z.string().trim().min(1, "약속 이름을 입력해 주세요.").max(120, "약속 이름은 120자까지예요."),
+  location: z.string().trim().max(200, "장소는 200자까지예요."),
+  memo: z.string().trim().max(4000),
+  start: day,
+  end: day,
+  from: time.nullable(),
+  to: time.nullable(),
+};
+
+type Times = { start: string; end: string; from: string | null; to: string | null };
+
+function checkTimes(value: Times, ctx: z.RefinementCtx) {
+  const issue = (message: string) => ctx.addIssue({ code: "custom", message });
+  if (!isIsoDay(value.start) || !isIsoDay(value.end)) return;
+  if (value.end < value.start) return issue("끝나는 날이 시작보다 빠를 수 없어요.");
+  if (daysInclusive(value.start, value.end) > 7) issue("약속은 최대 7일까지예요.");
+  if ((value.from === null) !== (value.to === null)) return issue("시작과 종료 시각을 함께 정해 주세요.");
+  if (value.from && value.to) {
+    // 여러 날 약속은 종일로만 둔다(기존 모임 규칙과 같다).
+    if (value.start !== value.end) return issue("여러 날 약속은 종일로만 잡을 수 있어요.");
+    if (value.from >= value.to) issue("종료 시각을 시작 이후로 정해 주세요.");
+  }
+}
+
+export const appointmentInput = z
+  .object({ spaceId: z.string().uuid(), createNote: z.boolean(), ...fields })
+  .strict()
+  .superRefine(checkTimes);
+
+export const appointmentUpdateInput = z
+  .object({ meetingId: z.string().uuid(), version: z.number().int().positive(), ...fields })
+  .strict()
+  .superRefine(checkTimes);
+
+export const attendanceInput = z
+  .object({ meetingId: z.string().uuid(), answer: z.enum(["yes", "maybe", "no"]) })
+  .strict();

@@ -1,14 +1,14 @@
 "use server";
 
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { requireSpaceMember, type SpaceAccess } from "@/lib/access";
-import { dayRangeLabel, shortDay } from "@/lib/calendar-dates";
+import { dayRangeLabel } from "@/lib/calendar-dates";
 import { db } from "@/lib/db";
-import { meetingResponses, meetings, noteDocs, notes, projectMessages, spaceMembers, spaces, users } from "@/lib/db/schema";
+import { meetingResponses, meetings, projectMessages, spaceMembers, spaces, users } from "@/lib/db/schema";
 import { confirmedEnd, confirmInput, lastStartDay, meetingInput, rankWindows, responsesInput, type Votes } from "@/lib/meetings";
-import { TEMPLATES, buildTemplateDoc, defaultTemplateFor, docToPlainText } from "@/lib/templates";
+import { createMeetingNote } from "@/lib/meeting-note";
 import { todayInSeoul } from "@/lib/utils";
 
 export type MeetingResult = { ok: true; id?: string; message?: string } | { ok: false; message: string };
@@ -42,6 +42,7 @@ function revalidateMeeting(spaceId: string, meetingId?: string) {
   revalidatePath(`/s/${spaceId}`);
   if (meetingId) revalidatePath(`/s/${spaceId}/m/${meetingId}`);
   revalidatePath("/calendar");
+  revalidatePath("/");
 }
 
 export async function createMeeting(input: unknown): Promise<MeetingResult> {
@@ -161,38 +162,7 @@ export async function confirmMeeting(input: unknown): Promise<MeetingResult> {
       .returning({ id: meetings.id });
     if (!updated) return null;
 
-    let noteId: string | null = null;
-    if (createNote) {
-      const template = defaultTemplateFor(access.space.kind);
-      const meta = TEMPLATES[template];
-      let sessionNo: number | null = null;
-      if (meta.usesSessionNo) {
-        const [last] = await tx
-          .select({ n: notes.sessionNo })
-          .from(notes)
-          .where(and(eq(notes.spaceId, meeting.spaceId), eq(notes.template, "study"), isNull(notes.deletedAt)))
-          .orderBy(desc(notes.sessionNo))
-          .limit(1);
-        sessionNo = (last?.n ?? 0) + 1;
-      }
-      const content = buildTemplateDoc(template, sessionNo ?? 1);
-      const [note] = await tx
-        .insert(notes)
-        .values({
-          spaceId: meeting.spaceId,
-          title: `${meeting.title} · ${shortDay(start)}`,
-          template,
-          content,
-          plainText: docToPlainText(content),
-          sessionNo,
-          createdBy: access.userId,
-          updatedBy: access.userId,
-        })
-        .returning({ id: notes.id });
-      await tx.insert(noteDocs).values({ noteId: note.id }).onConflictDoNothing();
-      await tx.update(meetings).set({ noteId: note.id }).where(eq(meetings.id, meeting.id));
-      noteId = note.id;
-    }
+    const noteId = createNote ? await createMeetingNote(tx, meeting, access, start) : null;
 
     const when = `${dayRangeLabel(start, end)}${from && to ? ` ${from}–${to}` : ""}`;
     const lines = [`[일정 확정] ${meeting.title}`, when];
