@@ -1,174 +1,98 @@
-/**
- * S-01 홈 · CODEX
- * 할 일은 먼저 알려 주고, 노트와 스페이스는 이어서 찾아갈 수 있게 한다.
- */
 import Link from "@/components/PendingLink";
+import { HomeHero } from "@/components/screens/HomeHero";
+import { myTimetable } from "@/lib/timetable-data";
+import { timetableEntries } from "@/lib/timetable";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
-import { ChevronRight, Plus } from "lucide-react";
-import { Card, EmptyState, SectionHeading } from "@/components/ui/Panels";
-import { NoteStatusBadge } from "@/components/ui/Badge";
-import { AvatarStack } from "@/components/ui/Avatar";
-import { ButtonLink } from "@/components/ui/Button";
-import { ProjectIcon } from "@/components/ui/ProjectIcon";
-import { AssignedIssueRow } from "@/components/screens/AssignedIssueRow";
+import { ChevronRight, FileText, Folder, ListTodo, Plus, Settings } from "lucide-react";
 import { assignedIssues } from "@/components/screens/assigned-issues";
-import { PersonalPlannerHome } from "@/components/screens/PersonalPlannerHome";
-import { PROJECT_BG_CLASS, projectColor } from "@/components/ui/projectColor";
+import styles from "@/components/screens/Dashboard.module.css";
 import { listMySpaces } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { notes, spaceMembers, tasks, users } from "@/lib/db/schema";
-import { isOverdue, relativeTime, todayInSeoul } from "@/lib/utils";
+import { notes, tasks, spaceMembers, users } from "@/lib/db/schema";
+import { personalTaskItems, calendarItems } from "@/lib/planner-data";
+import { HomeProjects } from "@/components/screens/HomeProjects";
+import { HomeFocus } from "@/components/screens/HomeFocus";
+import { ListBox, ListRow } from "@/components/ui/ListRow";
+import { listMyProjectFolders } from "@/lib/actions/project-folders";
+import { todaysAppointments } from "@/lib/today-appointments";
+import { occursOn, plannerWhen } from "@/lib/planner";
+import { relativeTime, todayInSeoul } from "@/lib/utils";
 
 export default async function HomePage() {
-  const spaceRows = await listMySpaces();
-  const sortedSpaceRows = [...spaceRows].sort((a, b) => b.space.lastActivityAt.getTime() - a.space.lastActivityAt.getTime());
-  const spaceIds = spaceRows.map((row) => row.space.id);
-  const spaceName = new Map(spaceRows.map((row) => [row.space.id, row.space.name]));
-
-  if (spaceIds.length === 0) {
-    return (
-      <div className="mx-auto w-full max-w-3xl px-5 py-8">
-        <SectionHeading>홈</SectionHeading>
-        <PersonalPlannerHome />
-        <Card>
-          <EmptyState title="첫 프로젝트를 만들어 보세요"
-            hint="스터디 회차를 모아 두거나, 인수인계 메모를 함께 정리할 공간이에요."
-            action={{ href: "/spaces/new", label: "새 프로젝트" }} />
-        </Card>
-      </div>
-    );
-  }
-
-  const user = await requireUser();
-  const today = todayInSeoul();
-  const myIssues = await assignedIssues();
-  // 소속을 확인한 범위만 조회하고, 삭제한 노트의 내용과 할 일은 제외한다.
-  const [recent, myTasks, noteCounts, members] = await Promise.all([
-    db.select({ id: notes.id, title: notes.title, spaceId: notes.spaceId, status: notes.status, updatedAt: notes.updatedAt })
-      .from(notes).where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt)))
-      .orderBy(desc(notes.updatedAt), asc(notes.id)).limit(5),
-    db.select({ task: tasks, noteTitle: notes.title }).from(tasks)
-      .innerJoin(notes, and(eq(notes.id, tasks.noteId), eq(notes.spaceId, tasks.spaceId)))
-      .where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt), eq(tasks.assigneeId, user.id), isNull(tasks.doneAt)))
-      // PostgreSQL 오름차순은 NULL을 마지막에 두므로 기한 없는 일은 뒤로 간다.
-      .orderBy(asc(tasks.dueDate), asc(tasks.createdAt), asc(tasks.id)).limit(5),
-    db.select({ spaceId: notes.spaceId, total: count() }).from(notes)
-      .where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt))).groupBy(notes.spaceId),
-    db.select({ spaceId: spaceMembers.spaceId, id: users.id, name: users.name, image: users.image })
-      .from(spaceMembers).innerJoin(users, eq(users.id, spaceMembers.userId))
-      .where(inArray(spaceMembers.spaceId, spaceIds)).orderBy(asc(spaceMembers.joinedAt), asc(users.id)),
+  const [spaceRows, user, personal, issues, folders, calendar] = await Promise.all([
+    listMySpaces(), requireUser(), personalTaskItems("open", 1), assignedIssues(),
+    listMyProjectFolders(), calendarItems(todayInSeoul().slice(0, 7)),
   ]);
-  const counts = new Map(noteCounts.map((row) => [row.spaceId, row.total]));
+  const spaceIds = spaceRows.map(({ space }) => space.id);
+  const names = new Map(spaceRows.map(({ space }) => [space.id, space.name]));
+  // 홈에서도 권한 범위를 먼저 정하고, 프로젝트가 없으면 문서를 조회하지 않는다.
+  const recent = spaceIds.length ? await db.select({ id: notes.id, title: notes.title, spaceId: notes.spaceId, updatedAt: notes.updatedAt })
+    .from(notes).where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt)))
+    .orderBy(desc(notes.updatedAt), asc(notes.id)).limit(2) : [];
+  const projectTasks = spaceIds.length ? await db.select({ task: tasks }).from(tasks)
+    .innerJoin(notes, and(eq(notes.id, tasks.noteId), eq(notes.spaceId, tasks.spaceId)))
+    .where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt), eq(tasks.assigneeId, user.id), isNull(tasks.doneAt)))
+    .orderBy(asc(tasks.dueDate), asc(tasks.createdAt), asc(tasks.id)).limit(3) : [];
+  const today = todayInSeoul();
+  const [counts, members] = spaceIds.length ? await Promise.all([
+    db.select({ spaceId: notes.spaceId, total: count() }).from(notes).where(and(inArray(notes.spaceId, spaceIds), isNull(notes.deletedAt))).groupBy(notes.spaceId),
+    db.select({ spaceId: spaceMembers.spaceId, id: users.id, name: users.name, image: users.image }).from(spaceMembers).innerJoin(users, eq(users.id, spaceMembers.userId)).where(inArray(spaceMembers.spaceId, spaceIds)).orderBy(asc(spaceMembers.joinedAt), asc(users.id)),
+  ]) : [[], []];
+  const noteCounts = new Map(counts.map(row => [row.spaceId, row.total]));
   const kindLabels = { study: "스터디", handover: "인수인계", general: "일반" };
+  const [appointments, timetable] = await Promise.all([todaysAppointments(today), myTimetable()]);
+  const agenda = [
+    ...timetableEntries(timetable, today, today).map(item => ({ key: item.id, href: item.href ?? "/calendar", when: `${item.from} – ${item.to}`, title: item.title, note: "시간표" })),
+    ...appointments.map(a => ({ key: a.id, href: `/s/${a.spaceId}/m/${a.id}`, when: a.from && a.to ? `${a.from} – ${a.to}` : "종일", title: a.title, note: a.needsMyAnswer ? "응답 필요" : names.get(a.spaceId) ?? "" })),
+    ...calendar.filter(item => occursOn(item, today) && !item.done).map(item => ({ key: item.id, href: `/calendar?day=${today}`, when: plannerWhen(item), title: item.title, note: "" })),
+  ];
+  const focus = [
+    ...projectTasks.map(({ task }) => ({ id: task.id, title: task.body, context: names.get(task.spaceId) ?? "프로젝트", due: task.dueDate, href: `/s/${task.spaceId}/n/${task.noteId}` })),
+    ...personal.items.slice(0, 5).map(item => ({ id: item.id, title: item.title, context: "개인 할 일", due: item.endDate ?? item.date, href: "/tasks", version: item.version })),
+  ].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999")).slice(0, 5);
+  const work = issues.slice(0, 3).map(({ issue, spaceName }) => ({ id: issue.id, title: issue.title, context: spaceName, due: null as string | null, href: `/s/${issue.spaceId}?tab=issues&issue=${issue.id}#issue-${issue.id}` }));
+  const recentSpaces = [...spaceRows].sort((a, b) => b.space.lastActivityAt.getTime() - a.space.lastActivityAt.getTime()).slice(0, 2);
+  const dateLabel = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "long" }).format(new Date());
 
-  const overdueCount = myTasks.filter(({ task }) => isOverdue(task.dueDate, task.doneAt)).length;
-  const dueText = (dueDate: string | null, doneAt: Date | null) => {
-    if (!dueDate) return "기한 없음";
-    if (isOverdue(dueDate, doneAt)) return "지난 기한";
-    if (dueDate === today) return "오늘";
-    const [, m, d] = dueDate.split("-");
-    return `${Number(m)}/${Number(d)}`;
-  };
-
-  // 재디자인(2026-10-14): 오늘 할 일은 맨 위 강조 카드, 프로젝트는 색 타일, 최근 노트는 프로젝트 색 점이 붙은 카드.
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
-      <div className="flex items-center gap-3">
-        <h1 className="flex-1 text-2xl font-black tracking-tight text-ink">
-          {user.name ? `안녕하세요, ${user.name} 님` : "홈"}
-        </h1>
-        <ButtonLink href="/spaces/new" size="sm" className="hidden sm:inline-flex"><Plus className="size-4" />새 프로젝트</ButtonLink>
-      </div>
-
-      <PersonalPlannerHome />
-      {myTasks.length > 0 && (
-        <section className="relative overflow-hidden rounded-3xl bg-accent p-5 text-on-accent shadow-float">
-          {/* 장식 원 — 카드가 평평한 상자로 보이지 않게. 읽는 내용은 없다. */}
-          <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10" />
-          <div className="relative flex items-center gap-2">
-            <h2 className="text-lg font-extrabold">내 할 일 {myTasks.length}개</h2>
-            {overdueCount > 0 && <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">{overdueCount}개 기한 지남</span>}
-            <Link href="/tasks" className="ml-auto inline-flex items-center text-sm font-bold opacity-90 hover:opacity-100">전체 <ChevronRight className="size-4" /></Link>
-          </div>
-          <ul className="relative mt-3 flex flex-col gap-1.5">
-            {myTasks.map(({ task, noteTitle }) => (
-              <li key={task.id}>
-                <Link href={`/s/${task.spaceId}/n/${task.noteId}`} className="flex items-center gap-2 rounded-xl bg-white/12 px-3 py-2 text-sm hover:bg-white/20">
-                  <span className="size-4 flex-none rounded-md ring-2 ring-white/70 ring-inset" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{task.body}</span>
-                  <span className="hidden max-w-[40%] truncate text-xs opacity-80 sm:inline">{spaceName.get(task.spaceId)} · {noteTitle}</span>
-                  <span className="flex-none text-xs font-bold opacity-90">{dueText(task.dueDate, task.doneAt)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+  return <div className={styles.home}>
+    <header className={styles.greeting}>
+      <div><Link href="/calendar" className={styles.date}>{dateLabel}<ChevronRight size={14} /></Link>
+      <h1>반가워요, {user.name || "모아"}님</h1></div>
+      <Link href="/settings" aria-label="설정" className={styles.settings}><Settings size={21} /></Link>
+    </header>
+    <HomeHero href={recent[0] ? `/s/${recent[0].spaceId}/n/${recent[0].id}` : undefined} />
+        <section className={styles.agenda} aria-label="오늘의 일정">
+          <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
+          {agenda.length ? agenda.slice(0, 4).map(item => <Link href={item.href} key={item.key} className={styles.agendaItem}><small>{item.when}{item.note && ` · ${item.note}`}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
+          {agenda.length > 4 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 4}개 더 보기 →</Link>}
         </section>
-      )}
+    <div className={styles.overview}>
+      <div className={styles.column}>
+        <HomeFocus items={focus} today={today} />
+        {work.length > 0 && <section aria-labelledby="home-work-heading" className={styles.section}>
+          <div className={styles.sectionHeading}><h2 id="home-work-heading">담당 이슈 {issues.length}개</h2><Link href="/tasks">전체 보기<ChevronRight size={15} /></Link></div>
+          <ListBox>{work.map(item => <ListRow key={item.id} href={item.href} title={item.title} sub={item.context}
+            leading={<ListTodo className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
+        </section>}
+      </div>
+      <div className={styles.column}>
 
-      {myIssues.length > 0 && <Card>
-        <div className="flex items-center justify-between gap-2 px-3 pt-3">
-          <h2 className="text-sm font-bold text-ink">내 할 일 · 담당 이슈 {myIssues.length}개</h2>
-          <Link href="/tasks" className="text-sm font-bold text-accent">전체 보기</Link>
-        </div>
-        <ul className="divide-y divide-line">{myIssues.slice(0, 5).map(row => <AssignedIssueRow key={row.issue.id} {...row} />)}</ul>
-      </Card>}
-
-      <section aria-labelledby="home-spaces-heading" className="flex flex-col gap-3">
-        <div className="flex items-baseline gap-2 px-1">
-          <h2 id="home-spaces-heading" className="text-[15px] font-extrabold text-ink">내 프로젝트</h2>
-          <span className="text-sm text-ink-3">{spaceRows.length}</span>
-        </div>
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {sortedSpaceRows.map(({ space }) => {
-            const people = members.filter((member) => member.spaceId === space.id);
-            return (
-              <li key={space.id} className="min-w-0">
-                <Link href={"/s/" + space.id}
-                  className="press flex h-full flex-col gap-3 rounded-2xl bg-surface p-4 transition-shadow hover:shadow-float focus-visible:outline-2 focus-visible:outline-accent">
-                  <div className="flex items-start justify-between gap-2">
-                    <ProjectIcon spaceId={space.id} name={space.name} />
-                    <span className="text-xs font-semibold text-ink-3">{kindLabels[space.kind]}</span>
-                  </div>
-                  <h3 className="truncate text-base font-extrabold text-ink">{space.name}</h3>
-                  <div className="mt-auto flex items-center justify-between gap-2">
-                    <AvatarStack people={people} />
-                    <span className="truncate text-xs text-ink-3">노트 {counts.get(space.id) ?? 0} · {relativeTime(space.lastActivityAt)}</span>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-          <li className="min-w-0">
-            <Link href="/spaces/new" className="press flex h-full min-h-32 flex-col items-center justify-center gap-1 rounded-2xl text-sm font-bold text-ink-3 border-2 border-dashed border-line hover:text-ink-2">
-              <Plus className="size-5" />새 프로젝트
-            </Link>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="home-recent-heading" className="flex flex-col gap-3">
-        <h2 id="home-recent-heading" className="px-1 text-[15px] font-extrabold text-ink">최근 노트</h2>
-        {recent.length === 0 ? (
-          <Card><EmptyState title="아직 노트가 없어요" hint="프로젝트에서 첫 노트를 만들어 보세요." /></Card>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {recent.map((note) => (
-              <li key={note.id}>
-                <Link href={"/s/" + note.spaceId + "/n/" + note.id}
-                  className="press flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 transition-shadow hover:shadow-float focus-visible:outline-2 focus-visible:outline-accent">
-                  <span aria-hidden="true" className={`size-2.5 flex-none rounded ${PROJECT_BG_CLASS[projectColor(note.spaceId)]}`} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-ink">{note.title}</span>
-                    <span className="mt-0.5 block truncate text-xs text-ink-3">{spaceName.get(note.spaceId)} · {relativeTime(note.updatedAt)}</span>
-                  </span>
-                  <NoteStatusBadge status={note.status} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section aria-labelledby="resume-heading" className={styles.section}>
+          <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 쓰는 노트</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
+          {recent.length > 0 ? <ListBox>{recent.map(note => <ListRow key={note.id} href={`/s/${note.spaceId}/n/${note.id}`}
+            title={note.title} sub={`${names.get(note.spaceId)} · ${relativeTime(note.updatedAt)}`}
+            leading={<FileText className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
+          : recentSpaces.length > 0 ? <ListBox>{recentSpaces.map(({ space }) => <ListRow key={space.id} href={`/s/${space.id}`}
+            title={space.name} sub="프로젝트에서 첫 기록을 시작해 보세요"
+            leading={<Folder className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>
+          : <div className={styles.welcome}><span className={styles.documentIcon}><Folder size={24} /></span><h3>함께할 공간부터 만들어 보세요</h3><p>스터디도, 팀의 회의도 프로젝트 하나로 시작해요.</p><Link href="/spaces/new" className={styles.primary}><Plus size={17} />첫 프로젝트 만들기</Link></div>}
+        </section>
+      </div>
     </div>
-  );
+    <section className={styles.section} aria-labelledby="projects-heading">
+      <div className={styles.sectionHeading}><h2 id="projects-heading">내 프로젝트</h2><Link href="/projects">전체 보기 →</Link></div>
+      <HomeProjects userId={user.id} initial={folders} projects={[...spaceRows].sort((a,b)=>b.space.lastActivityAt.getTime()-a.space.lastActivityAt.getTime()).map(({space})=>({id:space.id,name:space.name,kindLabel:kindLabels[space.kind],noteCount:noteCounts.get(space.id)??0,activityLabel:relativeTime(space.lastActivityAt),people:members.filter(member=>member.spaceId===space.id)}))} />
+    </section>
+  </div>;
 }

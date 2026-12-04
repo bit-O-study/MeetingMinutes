@@ -58,7 +58,7 @@ export function HistoryPanel({ noteId, currentDoc, onRestore, onClose }: {
   const selectedRow = revisions?.find((row) => row.id === selected);
   const retry = () => { setPreviewError(null); setRestoreError(""); setAttempt((n) => n + 1); };
 
-  return <aside aria-label="변경 이력" className="flex h-[calc(100dvh-20rem-var(--safe-bottom))] min-h-60 w-full flex-col border-t border-line bg-surface lg:h-auto lg:min-h-0 lg:w-[26rem] lg:flex-none lg:border-t-0 lg:border-l">
+  return <aside aria-label="변경 이력" className="flex h-[calc(100dvh-20rem-var(--safe-bottom))] min-h-60 w-full flex-col border-t border-line bg-surface lg:h-auto lg:min-h-0 lg:w-[26rem] lg:flex-1 lg:border-t-0 lg:border-l">
     <header className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3">
       <h2 className="text-sm font-bold text-ink">변경 이력</h2>
       <span className="text-xs text-ink-3">{revisions ? `${revisions.length}개` : ""}</span>

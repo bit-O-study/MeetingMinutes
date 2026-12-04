@@ -3,13 +3,7 @@ import { IBM_Plex_Mono, Noto_Sans_KR } from "next/font/google";
 
 import "./globals.css";
 
-const notoSansKr = Noto_Sans_KR({
-  variable: "--font-noto-sans-kr",
-  subsets: ["latin"],
-  // 재디자인: 굵은 고딕 제목(800·900)을 쓰고, 명조는 더 받지 않는다.
-  weight: ["400", "500", "700", "800", "900"],
-  display: "swap",
-});
+const notoSans = Noto_Sans_KR({ variable: "--font-ui-sans", subsets: ["latin"], display: "swap" });
 
 const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
@@ -29,13 +23,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f4f8" },
+    { media: "(prefers-color-scheme: light)", color: "rgb(247 248 250)" },
     { media: "(prefers-color-scheme: dark)", color: "#0f131b" },
   ],
 };
 
 export const metadata: Metadata = {
-  title: { default: "moa", template: "%s · moa" },
+  title: { default: "모아", template: "%s · 모아" },
   description: "팀의 대화·노트·이슈를 한곳에 모아 같이 정리하는 도구",
 };
 
@@ -43,12 +37,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${notoSansKr.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${notoSans.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         {/* 안드로이드 앱(WebView, UA 에 "; wv)")이면 안전 영역 여백을 끈다. 첫 그림 전에 정해야 막대가 늘었다 줄지 않는다. */}
-        <script dangerouslySetInnerHTML={{ __html: `if(navigator.userAgent.indexOf("; wv)")>-1)document.documentElement.dataset.shell="app"` }} />
+        <script dangerouslySetInnerHTML={{ __html: `if(navigator.userAgent.indexOf("; wv)")>-1)document.documentElement.dataset.shell="app";try{var t=localStorage.getItem("moa:theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

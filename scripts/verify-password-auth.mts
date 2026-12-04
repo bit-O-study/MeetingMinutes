@@ -6,6 +6,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, sql } from "../src/lib/db/index.js";
 import { users, sessions, passwordCredentials, authAttempts } from "../src/lib/db/schema.js";
 import { allowAuthAttempt, registerPasswordUser } from "../src/lib/password-auth.js";
+import { hashSessionToken } from "../src/lib/token-store";
 
 const base = process.env.AUTH_TEST_URL ?? "http://127.0.0.1:3100";
 const runId = randomUUID();
@@ -76,7 +77,7 @@ try {
   const firstToken = cookie.slice(cookie.indexOf("=") + 1);
   const signedOut = await submit("/", {}, true);
   assert.equal(signedOut.status, 303);
-  assert.equal((await db.select().from(sessions).where(eq(sessions.sessionToken, firstToken))).length, 0);
+  assert.equal((await db.select().from(sessions).where(eq(sessions.sessionToken, hashSessionToken(firstToken)))).length, 0);
   assert.equal(await (await request("/api/auth/session")).json(), null);
   cookie = "";
   console.log("PASS 로그아웃 시 세션 폐기");
@@ -89,7 +90,7 @@ try {
   cookie = loggedIn.headers.getSetCookie().find((value) => value.startsWith(`${cookieName}=`))!.split(";")[0];
   const secondToken = cookie.slice(cookie.indexOf("=") + 1);
   assert.notEqual(firstToken, secondToken);
-  await db.update(sessions).set({ expires: new Date(Date.now() - 1000) }).where(eq(sessions.sessionToken, secondToken));
+  await db.update(sessions).set({ expires: new Date(Date.now() - 1000) }).where(eq(sessions.sessionToken, hashSessionToken(secondToken)));
   assert.equal(await (await request("/api/auth/session")).json(), null);
   console.log("PASS 잘못된 비밀번호·중복 가입 거부·재로그인·외부 리디렉션 차단·만료 세션 거부");
 

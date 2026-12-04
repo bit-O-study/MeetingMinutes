@@ -1,64 +1,84 @@
-import { CalendarDays, CheckSquare, Home, Plus, Search } from "lucide-react";
+import { Suspense } from "react";
+import { Bell, CalendarDays, CheckSquare, Home, Plus, Star, Settings } from "lucide-react";
 
 import type { Space } from "@/lib/db/schema";
 import { NavLink } from "@/components/shell/NavLink";
-import { ProjectIcon } from "@/components/ui/ProjectIcon";
+import Link from "@/components/PendingLink";
+import { Logo } from "@/components/ui/Logo";
+import { AccountMenu } from "./AccountMenu";
+import { ProjectTree } from "./ProjectTree";
+import { SearchButton } from "./SearchButton";
+import { signOut } from "@/lib/auth";
 
 /**
  * 좌측 네비게이션이 곧 내가 접근 가능한 범위 전부다.
- * 스페이스는 2~5개 수준이라 접기나 트리 구조를 두지 않고 전부 펼친다.
- * 재디자인: 프로젝트마다 색 아이콘, 지금 있는 곳은 옅은 강조 면으로.
+ * 위쪽은 "나에게 속한 것"(홈·할 일·일정), 아래쪽은 프로젝트 트리.
+ * 투표·자료는 프로젝트에 속한 기능이라 최상위에서 빼고 프로젝트 안과 Ctrl+K 로 간다.
  */
 export function Sidebar({
   spaces,
   openTaskCount,
+  user,
+  favorites,
+  inboxCount,
 }: {
+  inboxCount: number;
+  favorites: { id: string; title: string; spaceId: string }[];
   spaces: Space[];
   openTaskCount: number;
+  user: { id: string; name?: string | null; image?: string | null };
 }) {
-  const item =
-    "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
-  const on = "bg-accent-soft text-ink";
+  const item = "sidebar-link";
+  const on = "sidebar-link-active";
   return (
-    <nav className="hidden w-60 flex-none flex-col gap-0.5 border-r border-line bg-surface px-3 py-4 md:flex">
+    <nav aria-label="주 메뉴" className="app-sidebar">
+      <Link href="/" className="sidebar-brand" aria-label="모아 홈"><Logo /></Link>
+      <SearchButton className="sidebar-link sidebar-search" />
       <NavLink href="/" exact className={item} activeClassName={on}>
         <Home className="size-4" /> 홈
-      </NavLink>
-      <NavLink href="/calendar" className={item} activeClassName={on}>
-        <CalendarDays className="size-4" /> 개인 일정
       </NavLink>
       <NavLink href="/tasks" className={item} activeClassName={on}>
         <CheckSquare className="size-4" />
         <span className="flex-1">내 할 일</span>
-        {openTaskCount > 0 && (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[11px] font-bold text-white">
-            {openTaskCount}
-          </span>
-        )}
+        {openTaskCount > 0 && <span className="sidebar-count">{openTaskCount}</span>}
       </NavLink>
-      <NavLink href="/search" className={item} activeClassName={on}>
-        <Search className="size-4" /> 검색
+      <NavLink href="/inbox" className={item} activeClassName={on}>
+        <Bell className="size-4" />
+        <span className="flex-1">알림</span>
+        {inboxCount > 0 && <span className="sidebar-count" aria-label={`응답 필요 ${inboxCount}개`}>{inboxCount}</span>}
+      </NavLink>
+      <NavLink href="/calendar" activePaths={["/polls"]} className={item} activeClassName={on}>
+        <CalendarDays className="size-4" /> 일정
       </NavLink>
 
-      <div className="mt-5 mb-1 px-2.5 text-xs font-bold text-ink-3">프로젝트</div>
-
-      {spaces.map((space) => (
-        <NavLink key={space.id} href={`/s/${space.id}`} className={item} activeClassName={on}>
-          <ProjectIcon spaceId={space.id} name={space.name} size="sm" />
-          <span className="truncate">{space.name}</span>
+      {favorites.length > 0 && <div className="sidebar-label">즐겨찾기</div>}
+      {favorites.map((note) => (
+        <NavLink key={note.id} href={`/s/${note.spaceId}/n/${note.id}`} className={item} activeClassName={on}>
+          <Star className="size-3.5" aria-hidden="true" />
+          <span className="min-w-0 truncate">{note.title}</span>
         </NavLink>
       ))}
+
+      <div className="sidebar-label">
+        <Link href="/projects" className="hover:text-ink-2">프로젝트</Link>
+      </div>
+
+      <Suspense fallback={null}>
+        <ProjectTree spaces={spaces.map((s) => ({ id: s.id, name: s.name }))} />
+      </Suspense>
 
       {spaces.length === 0 && (
         <p className="px-2.5 py-1 text-xs leading-relaxed text-ink-3">아직 프로젝트가 없어요.</p>
       )}
 
       <NavLink href="/spaces/new" className={`${item} text-ink-3`} activeClassName={on}>
-        <span className="grid size-6 place-items-center rounded-lg ring-1 ring-inset ring-line">
-          <Plus className="size-3.5" />
-        </span>
-        새 프로젝트
+        <Plus className="size-4" /> 새 프로젝트
       </NavLink>
+      <NavLink href="/settings" className={item} activeClassName={on}><Settings className="size-4" />설정</NavLink>
+      <div className="sidebar-account"><AccountMenu user={user} showName signOutAction={async () => {
+        "use server";
+        await signOut({ redirectTo: "/login" });
+      }} /></div>
     </nav>
   );
 }

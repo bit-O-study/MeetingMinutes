@@ -1,50 +1,33 @@
+import { Bell, Settings } from "lucide-react";
 import Link from "@/components/PendingLink";
-import { Search } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 
-import { signOut } from "@/lib/auth";
-import { Avatar } from "@/components/ui/Avatar";
+import { SearchButton } from "./SearchButton";
 
 /**
- * 위쪽 막대. 넓은 화면에서는 검색·로그아웃을 두고, 휴대폰에서는 로고만 남긴다
- * (검색·계정은 아래 메뉴로 옮겼다 — 재디자인).
+ * 휴대폰 상단바. 검색은 데스크톱 사이드바와 같은 팔레트를 연다.
+ * 계정은 아래 메뉴에도 있으므로 여기서는 검색만 둔다.
  */
 export function TopBar({
   user,
+  inboxCount,
 }: {
   user: { id: string; name?: string | null; image?: string | null };
+  inboxCount: number;
 }) {
   return (
-    <header
-      className="sticky top-0 z-20 flex flex-none items-center gap-3 border-b border-line bg-surface/90 px-4 pb-2 backdrop-blur"
-      style={{ paddingTop: "calc(var(--safe-top) + 8px)" }}
-    >
-      <Link href="/" aria-label="moa 홈" className="flex items-center">
+    <header className="app-topbar">
+      <Link href="/" aria-label="moa 홈" className="app-brand flex items-center">
         <Logo />
       </Link>
-
-      <Link
-        href="/search"
-        className="ml-3 hidden max-w-sm min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-3 transition-colors hover:text-ink-2 md:flex"
-      >
-        <Search className="size-4 flex-none" />
-        <span className="truncate">노트·이슈 검색</span>
-      </Link>
-      <form
-        className="ml-auto hidden items-center gap-2 md:flex"
-        action={async () => {
-          "use server";
-          await signOut({ redirectTo: "/login" });
-        }}
-      >
-        <Avatar name={user.name} image={user.image} seed={user.id} size={28} />
-        <button
-          type="submit"
-          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-2"
-        >
-          로그아웃
-        </button>
-      </form>
+      <SearchButton className="app-search flex min-w-0 items-center gap-2 text-sm text-ink-2" />
+      <div className="ml-auto flex items-center gap-1 md:hidden">
+        <Link href="/inbox" aria-label={inboxCount > 0 ? `알림, 응답 필요 ${inboxCount}개` : "알림"} className="relative grid size-11 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-surface-2">
+          <Bell className="size-5" />
+          {inboxCount > 0 && <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-danger" />}
+        </Link>
+        <Link href="/settings" aria-label={`${user.name || "내"} 계정 설정`} className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-accent-soft"><Settings size={20} /></Link>
+      </div>
     </header>
   );
 }

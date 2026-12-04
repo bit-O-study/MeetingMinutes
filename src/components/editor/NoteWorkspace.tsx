@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import dynamic from "next/dynamic";
+import * as Y from "yjs";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
@@ -8,26 +10,40 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
+import { renderCollaborationCaret } from "./collaboration-caret";
+import { createCompositionQueue } from "./composition-queue";
+import { resolveCaretColor } from "@/lib/collab/caret-color";
 import { ySyncPluginKey } from "y-prosemirror";
-import { NoteImage } from "./NoteImage";
-import { PhotoUpload } from "./PhotoUpload";
-import { History, Share2 } from "lucide-react";
+import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
 
 import { createLatestSync } from "@/lib/latest-sync";
 import type { DocTaskInput } from "@/lib/tasks-diff";
 import { saveNoteContent } from "@/lib/actions/notes";
-import { deleteTask, syncNoteTasks, toggleTaskInNote, updateTask } from "@/lib/actions/tasks";
+import { deleteTask, listNoteTasks, syncNoteTasks, toggleTaskInNote, updateTask } from "@/lib/actions/tasks";
 import { useCollab, type CollabUser } from "@/lib/collab/useCollab";
 import { ConnectionBadge } from "@/components/editor/ConnectionBadge";
 import { NoteHeader } from "./NoteHeader";
-import { HistoryPanel } from "@/components/editor/HistoryPanel";
-import { SharePanel } from "@/components/editor/SharePanel";
 import { TaskPanel, type Member, type TaskPatch } from "@/components/editor/TaskPanel";
 import { TaskItemWithId, collectDocTasks } from "@/components/editor/TaskItemWithId";
+import { templateSeedUpdate } from "@/components/editor/template-seed";
 import { AvatarStack } from "@/components/ui/Avatar";
 import { ReadOnlyNote } from "@/components/ReadOnlyNote";
 import { ParagraphIndent, PasteMarkdown } from "@/components/editor/EditingExtensions";
+import { NoteImage } from "@/components/editor/NoteImage";
+import { PhotoUpload } from "@/components/editor/PhotoUpload";
+import { useBackClose } from "@/components/useBackClose";
 import type { Task } from "@/lib/db/schema";
+
+// 이력·공유 패널은 눌러야 열린다. 노트 편집 첫 화면 번들에서 뺀다.
+const HistoryPanel = dynamic(() => import("@/components/editor/HistoryPanel").then((m) => m.HistoryPanel), {
+  loading: () => <PanelLoading />,
+});
+const CommentsPanel = dynamic(() => import("@/components/editor/CommentsPanel").then((m) => m.CommentsPanel), {
+  loading: () => <PanelLoading />,
+});
+const SharePanel = dynamic(() => import("@/components/editor/SharePanel").then((m) => m.SharePanel), {
+  loading: () => <PanelLoading />,
+});
 
 /** 입력이 잠잠해지면 저장한다. 진실의 원천은 Yjs 상태이고 이건 파생 사본이다. */
 const SAVE_DEBOUNCE_MS = 1500;
@@ -56,7 +72,7 @@ export function NoteWorkspace({
   initialTasks: Task[];
   members: Member[];
 }) {
-  const { doc, provider, status, syncedAt, peers } = useCollab(noteId, me);
+  const { doc, provider, status, syncedAt, peers, persistedAt, pending } = useCollab(noteId, me);
   const [saveError, setSaveError] = useState("");
   const [taskError, setTaskError] = useState("");
   const [connectionSlow, setConnectionSlow] = useState(false);
@@ -67,12 +83,67 @@ export function NoteWorkspace({
   }, [syncedAt]);
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   // 우측 패널은 한 번에 하나만 뜬다. 셋을 동시에 열면 본문이 좁아진다.
-  const [panel, setPanel] = useState<"tasks" | "history" | "share">("tasks");
+  const [panel, setPanel] = useState<"tasks" | "comments" | "history" | "share">("tasks");
+  const closePanel = useCallback(() => setPanel("tasks"), []);
+  // 할 일 패널을 접으면 본문이 넓어진다. 접어도 본문 체크박스는 그대로 동기화된다.
+  const [tasksOpen, setTasksOpen] = useState(true);
+  // 휴대폰에서 이력·공유는 화면을 덮는 시트로 열린다. 뒤로가기로 닫혀야 한다.
+  useBackClose(panel !== "tasks", closePanel);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const taskTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editorRef = useRef<Editor | null>(null);
+  const [compositionQueue] = useState(() => createCompositionQueue(() => {
+    const current = editorRef.current;
+    return Boolean(current && !current.isDestroyed && current.view.composing);
+  }));
+
+  /**
+   * 이 클라이언트가 **알고 있는** 체크박스 목록 — 마지막으로 동기화했거나 DB 값으로 맞춘 상태.
+   * 서버는 이것과 지금 본문의 차이(이 클라이언트가 실제로 바꾼 것)만 반영한다.
+   * 노트를 열 때(reconcile) 처음 채운다. 그 전에는 할 일 동기화를 하지 않는다.
+   */
+  const baseline = useRef<DocTaskInput[] | null>(null);
+
+  /**
+   * DB의 완료 상태를 본문에 맞춘다. 단, 이 클라이언트가 바꾸고 아직 보내지 않은
+   * 체크(본문 ≠ baseline)는 건드리지 않는다 — 사용자의 마지막 조작이 이긴다.
+   * '내 할 일'에서 완료한 것이 열린 노트에도 퍼지는 경로다(본문 변경은 Yjs로 모두에게 간다).
+   */
+  const applyDbDone = useCallback((rows: Task[]): boolean => {
+    const editor = editorRef.current;
+    const known = baseline.current;
+    if (!editor || editor.isDestroyed || !known) return false;
+    const inDoc = new Map(collectDocTasks(editor.state.doc).map((item) => [item.blockId, item]));
+    const next = known.map((item) => ({ ...item }));
+    const byBlock = new Map(next.map((item) => [item.blockId, item]));
+    let changed = false;
+    for (const row of rows) {
+      if (!row.blockId) continue;
+      const docItem = inDoc.get(row.blockId);
+      const knownItem = byBlock.get(row.blockId);
+      if (!docItem || !knownItem || docItem.checked !== knownItem.checked) continue;
+      const done = Boolean(row.doneAt);
+      if (done === docItem.checked) continue;
+      setDocTaskChecked(editor, row.blockId, done);
+      knownItem.checked = done;
+      changed = true;
+    }
+    if (changed) baseline.current = next;
+    return changed;
+  }, []);
+
   const [syncTasks] = useState(() => createLatestSync<DocTaskInput[]>(
-    async items => { const rows = await syncNoteTasks(noteId, items); setTasks(rows); setTaskError(""); },
+    async (items) => {
+      const rows = await syncNoteTasks(noteId, items, baseline.current ?? items);
+      baseline.current = items;
+      setTasks(rows);
+      setTaskError("");
+      // 이 클라이언트가 모르는 사이 DB에서 바뀐 완료 상태를 본문에 반영한다.
+      compositionQueue.run("db-done", () => {
+        if (applyDbDone(rows)) syncTasks.reset();
+      });
+    },
     () => setTaskError("할 일 동기화에 실패했습니다. 연결을 확인하세요."),
   ));
   const seeded = useRef(false);
@@ -84,7 +155,7 @@ export function NoteWorkspace({
       shouldRerenderOnTransaction: false,
       extensions: [
         // Yjs가 되돌리기를 담당하므로 Tiptap 자체 히스토리는 끈다.
-        StarterKit.configure({ undoRedo: false }),
+        StarterKit.configure({ undoRedo: false, codeBlock: { enableTabIndentation: true } }),
         TaskList,
         TaskItemWithId.configure({ nested: true }),
         Markdown.configure({ markedOptions: { breaks: true } }),
@@ -94,7 +165,7 @@ export function NoteWorkspace({
         Placeholder.configure({ placeholder: "여기에 적으세요" }),
         Collaboration.configure({ document: doc }),
         ...(provider
-          ? [CollaborationCaret.configure({ provider, user: { id: me.id, name: me.name, color: me.color, image: me.image ?? null } })]
+          ? [CollaborationCaret.configure({ provider, user: { id: me.id, name: me.name, color: resolveCaretColor(me.color), image: me.image ?? null }, render: renderCollaborationCaret })]
           : []),
       ],
       editorProps: {
@@ -124,13 +195,18 @@ export function NoteWorkspace({
         if (taskTimer.current) clearTimeout(taskTimer.current);
         taskTimer.current = setTimeout(function syncWhenReady() {
           if (editor.isDestroyed) return;
-          if (editor.view.composing) { taskTimer.current = setTimeout(syncWhenReady, 200); return; }
+          // 노트를 열 때 DB와 맞추기 전에는 "이 클라이언트가 알던 상태"가 없다. 기다린다.
+          if (editor.view.composing || !baseline.current) { taskTimer.current = setTimeout(syncWhenReady, 200); return; }
+          taskTimer.current = null;
           void syncTasks(collectDocTasks(editor.state.doc));
         }, TASK_DEBOUNCE_MS);
       },
     },
     [provider, doc],
   );
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   /**
    * 휴대폰 키보드가 올라오면(화면이 줄어들면) 커서 줄을 보이는 곳으로 올린다(2026-10-14).
@@ -145,31 +221,45 @@ export function NoteWorkspace({
     const follow = () => {
       if (!editor.isFocused || editor.isDestroyed) return;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => editor.commands.scrollIntoView());
+      frame = requestAnimationFrame(() => compositionQueue.run("scroll", () => {
+        if (!editor.isDestroyed && editor.isFocused) editor.commands.scrollIntoView();
+      }));
     };
     vv.addEventListener("resize", follow);
     editor.on("focus", follow);
     return () => {
       cancelAnimationFrame(frame);
+      compositionQueue.cancel("scroll");
       vv.removeEventListener("resize", follow);
       editor.off("focus", follow);
     };
-  }, [editor]);
+  }, [editor, compositionQueue]);
 
-  /** 빈 Yjs 문서에만 템플릿을 심는다. 내용이 있는데 심으면 남이 쓴 것과 겹친다. */
+  /**
+   * 빈 Yjs 문서에만 템플릿을 심는다. 내용이 있는데 심으면 남이 쓴 것과 겹친다.
+   * 둘이 동시에 처음 열어도 한 벌만 남도록 노트별 고정 clientID로 만든 업데이트를 적용한다
+   * (template-seed.ts). Yjs 문서에 직접 적용하므로 에디터에는 원격 변경으로 들어온다.
+   */
   useEffect(() => {
     if (!editor || seeded.current || !initialContent) return;
     if (!provider?.synced) return;
     seeded.current = true;
-    if (editor.isEmpty) editor.commands.setContent(initialContent as never, { emitUpdate: false });
-  }, [editor, provider?.synced, initialContent]);
+    if (!editor.isEmpty) return;
+    try {
+      Y.applyUpdate(doc, templateSeedUpdate(editor.schema, initialContent, noteId));
+    } catch {
+      // 저장된 내용이 지금 스키마로 읽히지 않으면(확장을 뺀 경우 등) 예전 방식으로 심는다.
+      editor.commands.setContent(initialContent as never, { emitUpdate: false });
+    }
+  }, [editor, provider?.synced, initialContent, doc, noteId]);
 
   /**
-   * 노트를 열 때 완료 여부를 DB 기준으로 한 번 맞춘다.
+   * 노트를 열 때 완료 여부를 DB 기준으로 한 번 맞추고, "이 클라이언트가 아는 상태"를 정한다.
    *
    * 내 할 일 화면에서 체크한 것은 본문을 건드리지 못한다. 그래서 여기서
    * 따라잡지 않으면 "목록에선 완료인데 회의록에선 미완료"가 남는다.
-   * 편집이 시작된 뒤로는 반대로 본문이 이긴다.
+   * 본문에 없는데 DB에 남은 연동 할 일(동기화 전에 창이 닫힌 경우)은 아는 목록에 넣어
+   * 다음 동기화 때 정리되게 한다.
    */
   useEffect(() => {
     if (!editor || reconciled.current || !provider?.synced || !seeded.current) return;
@@ -179,28 +269,82 @@ export function NoteWorkspace({
       if (!task.blockId) continue;
       setDocTaskChecked(editor, task.blockId, Boolean(task.doneAt));
     }
+    const inDoc = collectDocTasks(editor.state.doc);
+    const present = new Set(inDoc.map((item) => item.blockId));
+    const orphans = tasks
+      .filter((task) => task.blockId && !present.has(task.blockId))
+      .map((task) => ({ blockId: task.blockId as string, body: task.body, checked: Boolean(task.doneAt) }));
+    baseline.current = [...inDoc, ...orphans];
     // tasks는 의도적으로 제외한다 — 최초 1회만 맞춘다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, provider?.synced]);
+
+  /**
+   * 다른 탭·'내 할 일'에서 돌아오면 DB를 다시 읽어 패널과 본문 체크를 맞춘다.
+   * 노트를 열어 둔 채 다른 화면에서 완료한 것이 여기서 미완료로 남지 않게 한다.
+   */
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || !baseline.current || taskTimer.current) return;
+      void listNoteTasks(noteId).then((rows) => {
+        if (taskTimer.current) return; // 그 사이 편집이 시작됐으면 그 동기화가 맞춘다.
+        setTasks(rows);
+        compositionQueue.run("db-done", () => {
+          if (applyDbDone(rows)) syncTasks.reset();
+        });
+      }, () => {});
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [noteId, applyDbDone, syncTasks, compositionQueue]);
 
   useEffect(() => {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (taskTimer.current) clearTimeout(taskTimer.current);
+      compositionQueue.cancel();
     };
-  }, []);
+  }, [compositionQueue]);
+
+  /** 이력 패널의 "지금 내용"은 편집을 따라가야 한다. 패널이 열려 있을 때만 갱신한다. */
+  const [currentDoc, setCurrentDoc] = useState<unknown>(null);
+  useEffect(() => {
+    if (panel !== "history" || !editor) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const capture = () => setCurrentDoc(editor.getJSON());
+    capture();
+    const onUpdate = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(capture, 400);
+    };
+    editor.on("update", onUpdate);
+    return () => {
+      if (timer) clearTimeout(timer);
+      editor.off("update", onUpdate);
+    };
+  }, [panel, editor]);
 
   /** 패널에서 체크하면 DB와 본문을 함께 바꾼다. 한쪽만 바뀌면 바로 어긋난다. */
   const handleToggle = useCallback(
-    async (task: Task) => {
-      const next = !task.doneAt;
+    async (task: Task, next: boolean) => {
       try {
-        const rows = await toggleTaskInNote(noteId, task.id);
-        if (editor && task.blockId) setDocTaskChecked(editor, task.blockId, next);
+        const rows = await toggleTaskInNote(noteId, task.id, next);
+        if (editor && task.blockId) {
+          setDocTaskChecked(editor, task.blockId, next);
+          // DB 쪽에서 바뀐 값이므로 "아는 상태"도 맞추고, 직전 전송 기록을 잊는다.
+          // 안 그러면 본문에서 다시 되돌렸을 때 "직전과 같은 상태"라며 전송하지 않았다.
+          baseline.current = baseline.current?.map((item) =>
+            item.blockId === task.blockId ? { ...item, checked: next } : item) ?? null;
+          syncTasks.reset();
+        }
         setTasks(rows); setTaskError("");
       } catch { setTaskError("완료 상태를 저장하지 못했습니다. 다시 시도하세요."); }
     },
-    [editor, noteId],
+    [editor, noteId, syncTasks],
   );
 
   /**
@@ -240,12 +384,24 @@ export function NoteWorkspace({
 
   return (
     <>
-    <NoteHeader {...header} connection={<ConnectionBadge status={status} syncedAt={syncedAt} />} />
+    <NoteHeader {...header} connection={<ConnectionBadge status={status} syncedAt={persistedAt} pending={pending} />} />
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div className={`flex min-w-0 flex-col ${panel === "tasks" ? "flex-1" : "flex-none lg:flex-1"}`}>
+      <div className="flex min-w-0 flex-1 flex-col">
         <div data-testid="note-toolbar" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2 md:px-6">
           <PhotoUpload editor={syncedAt ? editor : null} noteId={noteId} />
           <div className="flex shrink-0 items-center gap-1">
+            <PanelToggle
+              active={panel === "tasks" && tasksOpen}
+              onClick={() => (panel === "tasks" ? setTasksOpen((open) => !open) : setPanel("tasks"))}
+              icon={<ListChecks className="size-3" />}
+              label={`할 일 ${tasks.filter((t) => t.doneAt).length}/${tasks.length}`}
+            />
+            <PanelToggle
+              active={panel === "comments"}
+              onClick={() => setPanel((p) => (p === "comments" ? "tasks" : "comments"))}
+              icon={<MessageSquare className="size-3" />}
+              label="댓글"
+            />
             <PanelToggle
               active={panel === "history"}
               onClick={() => setPanel((p) => (p === "history" ? "tasks" : "history"))}
@@ -262,7 +418,7 @@ export function NoteWorkspace({
           <div className="ml-auto max-w-full"><AvatarStack people={peers.map((p) => ({ id: p.id, name: p.name, image: p.image }))} /></div>
         </div>
         {/* 본문 줄 길이를 680px 안팎으로 묶는다 — 넓은 화면에서 한 줄이 너무 길면 읽기 어렵다(재디자인). */}
-        <div className={`mx-auto w-full max-w-[720px] min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 ${panel !== "tasks" ? "hidden lg:block" : ""}`}>
+        <div className="w-full max-w-[760px] min-w-0 flex-1 overflow-y-auto px-3 py-5 md:px-5">
           {(saveError || taskError) && <p role="alert" className="mb-3 rounded-2xl bg-warn-soft p-3 text-sm font-semibold text-warn">{saveError || taskError}</p>}
           {!syncedAt && (
             <div aria-busy={!connectionSlow}>
@@ -275,28 +431,58 @@ export function NoteWorkspace({
         </div>
       </div>
 
-      {panel === "history" && (
-        <HistoryPanel
-          noteId={noteId}
-          currentDoc={editor?.getJSON() ?? null}
-          onRestore={handleRestore}
-          onClose={() => setPanel("tasks")}
-        />
-      )}
-      {panel === "share" && <SharePanel noteId={noteId} onClose={() => setPanel("tasks")} />}
-      {panel === "tasks" && (
-        <TaskPanel
-          tasks={tasks}
-          members={members}
-          onToggle={handleToggle}
-          onUpdate={handleUpdate}
-          onDelete={handleDelete}
-          onAdd={handleAdd}
-        />
-      )}
+      {/* 휴대폰에서는 이 감싸개가 사라져(contents) 아래 배치가 그대로이고, 데스크톱에서만 탭 달린 오른쪽 열이 된다. */}
+      <div className={panel === "tasks" && !tasksOpen ? "contents lg:hidden" : "contents lg:flex lg:min-h-0 lg:flex-none lg:flex-col"}>
+        <div role="group" aria-label="오른쪽 패널" className="hidden gap-1 border-b border-l border-line bg-surface px-2 pt-1.5 lg:flex">
+          {([["tasks", "할 일"], ["comments", "댓글"], ["history", "변경 이력"], ["share", "공유 설정"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={panel === value}
+              onClick={() => { setPanel(value); if (value === "tasks") setTasksOpen(true); }}
+              className={`-mb-px border-b-2 px-2.5 pb-2 pt-1 text-xs ${panel === value ? "border-accent font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {panel !== "tasks" && (
+          /*
+            휴대폰(1단 레이아웃)에서는 패널이 본문 아래에 붙어서, 긴 노트에선 "이력"을 눌러도
+            화면 밖에 열려 아무 반응이 없는 것처럼 보였다. 좁은 화면에선 아래에서 올라오는
+            시트로 띄운다. 넓은 화면에선 감싸는 요소가 사라져(lg:contents) 기존 2분할 그대로다.
+          */
+          <div className="fixed inset-0 z-40 flex flex-col justify-end lg:contents">
+            <button type="button" aria-label="패널 닫기" className="absolute inset-0 bg-ink/40 lg:hidden" onClick={closePanel} />
+            <div className="relative flex max-h-[85dvh] min-h-[50dvh] flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float lg:contents">
+              {panel === "history" && (
+                <HistoryPanel
+                  noteId={noteId}
+                  currentDoc={currentDoc}
+                  onRestore={handleRestore}
+                  onClose={closePanel}
+                />
+              )}
+              {panel === "share" && <SharePanel noteId={noteId} onClose={closePanel} />}
+            {panel === "comments" && <CommentsPanel noteId={noteId} onClose={closePanel} />}
+            </div>
+          </div>
+        )}
+        {/* 할 일 패널은 휴대폰에서도 본문 아래에 늘 있다. 이력·공유를 연 동안에도 숨기지 않는다(시트가 덮는다). */}
+        <div className={panel === "tasks" ? (tasksOpen ? "contents" : "hidden") : "contents lg:hidden"}>
+          <TaskPanel
+            tasks={tasks}
+            members={members}
+            onToggle={handleToggle}
+            onUpdate={handleUpdate}
+            onDelete={handleDelete}
+            onAdd={handleAdd}
+          />
+        </div>
+      </div>
     </div>
     </>
   );
+}
+
+function PanelLoading() {
+  return <p className="px-4 py-3 text-xs text-ink-3">불러오는 중…</p>;
 }
 
 function PanelToggle({
@@ -315,7 +501,7 @@ function PanelToggle({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
+      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors ${
         active ? "bg-accent-soft text-accent" : "text-ink-3 hover:bg-surface-2 hover:text-ink-2"
       }`}
     >

@@ -1,4 +1,18 @@
 @import "tailwindcss";
+@import "./workspace.css";
+
+/* 공통 규격은 한곳에서 정해 헤더와 하위 탭의 스크롤 기준이 어긋나지 않게 한다. */
+:root {
+  --font-ui-serif: var(--font-ui-sans);
+  --page-width: 1200px;
+  --page-gutter: clamp(20px, 4vw, 48px);
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --radius-dialog: 22px;
+  /* 목록 행 높이. 데스크톱은 촘촘하게 두고 터치 화면에서는 44px로 키운다(workspace.css). */
+  --row-height: 32px;
+  --shadow-panel: 0 2px 6px color-mix(in srgb, var(--ink) 2%, transparent);
+}
 
 /*
  * 휴대폰 안전 영역(노치·상태바·제스처 바). 브라우저에서는 휴대폰마다 실제 값만큼 비운다.
@@ -16,33 +30,30 @@
 
 /* 브랜드(로고) 색 — 앱 아이콘과 같은 값. 라이트·다크 공통이라 한 번만 정의한다. */
 :root {
-  --brand-1: #ff8a5b;
-  --brand-2: #f0457e;
-  --brand-3: #7b3ff2;
-  --brand-spark: #ffe066;
+  --brand-1: rgb(73 50 242);
+  --brand-2: rgb(255 190 55);
+  --brand-3: rgb(0 163 139);
+  --brand-spark: rgb(73 166 237);
+  --brand-ground: rgb(29 23 112);
+  --brand-paper: rgb(255 255 255);
 }
 
 
-/*
-  디자인 토큰 — 2026-10-14 재디자인("프로젝트마다 색이 있는 메모장").
-  선 대신 면으로 묶는다: 맑은 회청색 바탕 위 흰 카드. 강조색은 기본 파랑이고,
-  프로젝트 안에서는 그 프로젝트 색(--pc)이 강조색 자리를 대신한다(.project-* 클래스).
-  옛 이름(ground·surface·accent…)은 그대로 두고 값만 바꿨다 — 아직 안 바꾼 화면도 새 색을 따라가게.
-*/
+/* 모든 화면의 조작 색을 고정하고 프로젝트 식별 색과 분리한다. */
 :root {
-  --ground: #f2f4f8;
-  --surface: #ffffff;
-  --surface-2: #eef1f6;
+  --ground: rgb(249 248 246);
+  --surface: oklch(1 0 0);
+  --surface-2: rgb(243 240 247);
 
-  --ink: #141925;
-  --ink-2: #4f586b;
-  --ink-3: #8a93a5;
+  --ink: rgb(28 34 48);
+  --ink-2: rgb(91 101 121);
+  --ink-3: rgb(110 120 137);
 
-  --line: #e3e7ee;
-  --line-2: #cfd5df;
+  --line: rgb(231 225 238);
+  --line-2: rgb(209 199 224);
 
-  --accent: #3b5bdb;
-  --accent-soft: #e8edfd;
+  --accent: rgb(109 82 183);
+  --accent-soft: rgb(239 233 251);
   --on-accent: #ffffff;
 
   --ok: #1f7a4f;
@@ -56,11 +67,11 @@
 
   /* 프로젝트 색 8가지 — 흰 글자를 올려도 4.5:1 이상 나오는 진하기. */
   --p-blue: #3b5bdb;
-  --p-teal: #08707c;
+  --p-teal: rgb(8 125 103);
   --p-orange: #c2510c;
-  --p-violet: #7048e8;
+  --p-violet: rgb(73 50 242);
   --p-green: #237a35;
-  --p-pink: #c92a63;
+  --p-pink: rgb(190 49 158);
   --p-yellow: #8a6800;
   --p-slate: #4f5d75;
 
@@ -75,20 +86,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #0f131b;
-    --surface: #1a202c;
-    --surface-2: #232a38;
+  :root:not([data-theme="light"]) {
+    --ground: oklch(0.18 0.012 270);
+    --surface: oklch(0.225 0.014 270);
+    --surface-2: oklch(0.275 0.018 270);
 
-    --ink: #e9edf4;
-    --ink-2: #a8b1c2;
-    --ink-3: #737d90;
+    --ink: oklch(0.94 0.008 270);
+    --ink-2: oklch(0.77 0.015 270);
+    --ink-3: oklch(0.68 0.017 270);
 
-    --line: #2a3242;
-    --line-2: #3a4456;
+    --line: oklch(0.32 0.018 270);
+    --line-2: oklch(0.43 0.023 270);
 
-    --accent: #7b93ff;
-    --accent-soft: #1c2645;
+    --accent: oklch(0.79 0.09 278);
+    --accent-soft: oklch(0.29 0.04 278);
     --on-accent: #0b1020;
 
     --ok: #5fd29b;
@@ -120,10 +131,51 @@
   }
 }
 
-/*
-  프로젝트 색 — 프로젝트 안의 화면을 감싸는 요소에 project-* 를 붙이면
-  accent 계열(버튼·탭·칩·체크)이 그 색으로 바뀐다. 옅은 색은 진한 색에서 만든다.
-*/
+:root[data-theme="dark"] {
+--ground: oklch(0.18 0.012 270);
+    --surface: oklch(0.225 0.014 270);
+    --surface-2: oklch(0.275 0.018 270);
+
+    --ink: oklch(0.94 0.008 270);
+    --ink-2: oklch(0.77 0.015 270);
+    --ink-3: oklch(0.68 0.017 270);
+
+    --line: oklch(0.32 0.018 270);
+    --line-2: oklch(0.43 0.023 270);
+
+    --accent: oklch(0.79 0.09 278);
+    --accent-soft: oklch(0.29 0.04 278);
+    --on-accent: #0b1020;
+
+    --ok: #5fd29b;
+    --ok-soft: #12392a;
+    --warn: #f2a54a;
+    --warn-soft: #3a2a13;
+    --info: #7fb2f0;
+    --info-soft: #16263b;
+    --danger: #ff7b72;
+    --danger-soft: #3c1d1b;
+
+    /* 어두운 바탕에서는 프로젝트 색을 한 단계 밝힌다(글자·테두리로 쓸 때 읽히게). */
+    --p-blue: #6d87ff;
+    --p-teal: #2fb3c2;
+    --p-orange: #f0843d;
+    --p-violet: #9a7bff;
+    --p-green: #4cc36b;
+    --p-pink: #f06595;
+    --p-yellow: #e0b52b;
+    --p-slate: #8a9ab8;
+
+    --user-1: #6d87ff;
+    --user-2: #f0843d;
+    --user-3: #4cc36b;
+    --user-4: #9a7bff;
+    --user-5: #f06595;
+
+    --shadow-float: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+
+/* 프로젝트 색은 아이콘과 식별점에만 사용한다. */
 .project-blue { --pc: var(--p-blue); }
 .project-teal { --pc: var(--p-teal); }
 .project-orange { --pc: var(--p-orange); }
@@ -132,12 +184,12 @@
 .project-pink { --pc: var(--p-pink); }
 .project-yellow { --pc: var(--p-yellow); }
 .project-slate { --pc: var(--p-slate); }
-[class*="project-"] {
-  --accent: var(--pc);
-  --accent-soft: color-mix(in srgb, var(--pc) 13%, var(--surface));
-}
-
 @theme inline {
+  /* 기존 화면의 Tailwind 카드·입력칸도 공통 곡률을 사용한다. */
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-panel);
+  --radius-3xl: var(--radius-dialog);
   --color-ground: var(--ground);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -173,16 +225,16 @@
 
   --shadow-float: var(--shadow-float);
 
-  --font-sans: var(--font-noto-sans-kr);
-  /* 명조 제목은 회의록 양식처럼 딱딱해 보여 고딕으로 통일한다(재디자인). 이름은 남겨 둔다. */
-  --font-serif: var(--font-noto-sans-kr);
+  --font-sans: var(--font-ui-sans);
+  /* 기존 제목 클래스도 같은 고딕 체계를 따른다. */
+  --font-serif: var(--font-ui-sans);
   --font-mono: var(--font-plex-mono);
 }
 
 body {
   background: var(--ground);
   color: var(--ink);
-  font-family: var(--font-noto-sans-kr), "Malgun Gothic", system-ui, sans-serif;
+  font-family: var(--font-ui-sans), "Malgun Gothic", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -215,7 +267,7 @@ body {
 .tiptap ul ul:not([data-type="taskList"]) { list-style-type: circle; }
 .tiptap ul ul ul:not([data-type="taskList"]) { list-style-type: square; }
 .tiptap li > p { margin: 0.15em 0; }
-.tiptap h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 1.2em 0 0.5em; }
+.tiptap h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; margin: 1.2em 0 0.5em; }
 .tiptap h3 { font-size: 1rem; font-weight: 600; margin: 1em 0 0.4em; }
 .tiptap h4, .tiptap h5, .tiptap h6 { font-weight: 600; margin: 0.8em 0 0.3em; }
 .tiptap a { color: var(--accent); text-decoration: underline; }
@@ -227,7 +279,7 @@ body {
 /* 구획 제목 — 명조·밑줄은 양식 같아서 굵은 고딕으로(재디자인). */
 .tiptap h2 {
   font-size: 1.0625rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
   margin: 1.6rem 0 0.4rem;
@@ -308,6 +360,15 @@ body {
 
 /* ── 공동 편집 커서 ─────────────────────────────────────── */
 
+.tiptap .note-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem 0;
+  border-radius: 0.75rem;
+}
+.tiptap .note-image.ProseMirror-selectednode { outline: 2px solid var(--accent); }
+
 .collaboration-carets__caret {
   border-left: 1px solid;
   border-right: 1px solid;
@@ -319,8 +380,8 @@ body {
 }
 
 /*
-  이름표는 입력을 멈추면 사라지고 커서 선만 남는다.
-  계속 떠 있으면 본문을 가린다.
+  편집 위치의 이름은 커서가 있는 동안 유지한다.
+  커서 장식은 이동 때 재생성되지 않으므로 fade를 쓰면 작업 중에도 사라진다.
 */
 .collaboration-carets__label {
   border-radius: 3px 3px 3px 0;
@@ -335,17 +396,25 @@ body {
   top: -1.15em;
   user-select: none;
   white-space: nowrap;
-  animation: caret-label-fade 2.4s ease-out forwards;
+  opacity: 1;
 }
 
-@keyframes caret-label-fade {
-  0%,
-  62% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
+.collaboration-carets__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  left: -10px;
+  top: -20px;
+  border-radius: 50%;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--brand-paper);
+  box-shadow: 0 0 0 2px var(--surface);
+  z-index: 1;
 }
 
 .collaboration-carets__selection {

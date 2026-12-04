@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { db, sql } from "../src/lib/db/index.js";
 import { users, sessions, spaces, spaceMembers, inviteLinks } from "../src/lib/db/schema.js";
+import { openLinkToken } from "../src/lib/token-store";
 
 const base = process.env.INVITE_TEST_URL ?? "http://127.0.0.1:3100";
 const ownerId = randomUUID();
@@ -65,11 +66,14 @@ try {
   const [invite] = await db.select().from(inviteLinks).where(eq(inviteLinks.spaceId, spaceId));
   console.log(`초대 생성 응답: HTTP ${response.status}, DB 생성: ${Boolean(invite)}`);
   assert.ok(invite, "초대 링크가 DB에 생성되어야 한다");
+  // DB에는 암호화한 사본이 들어 있다. 화면에 보이는 링크는 풀어 낸 값이다(서버와 같은 AUTH_SECRET 필요).
+  const linkToken = openLinkToken(invite.token);
+  assert.ok(linkToken && linkToken !== invite.token, "초대 토큰은 암호화해 저장해야 한다");
   const refreshed = await (await request(memberPath)).text();
-  assert.ok(refreshed.includes(`${base}/join/${invite.token}`), "생성 후 멤버 화면에 현재 배포 주소의 초대 링크가 표시되어야 한다");
+  assert.ok(refreshed.includes(`${base}/join/${linkToken}`), "생성 후 멤버 화면에 현재 배포 주소의 초대 링크가 표시되어야 한다");
   assert.equal(invite.createdBy, ownerId);
   assert.ok(invite.expiresAt && invite.expiresAt.getTime() > Date.now() + 6 * 86400000);
-  const preview = await request(`/join/${invite.token}`, "");
+  const preview = await request(`/join/${linkToken}`, "");
   assert.equal(preview.status, 200);
   assert.ok((await preview.text()).includes("초대 링크 검증용"));
   console.log("PASS 소유자 초대 생성·목록·7일 만료·비로그인 미리보기");
