@@ -25,6 +25,10 @@ const pollLinkHeaders = [...tokenPageHeaders, { key: "X-Robots-Tag", value: "noi
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // 네이티브 모듈이 동적으로 여는 DLL은 자동 추적에서 빠지므로 Windows 배포에 명시적으로 포함한다.
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/@img/sharp-win32-x64/lib/*.dll"],
+  },
   // 사진·패키지 업로드가 프록시 기본 본문 한도에 걸리지 않게 한다.
   experimental: { proxyClientMaxBodySize: "65mb" },
   async headers() {
