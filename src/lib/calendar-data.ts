@@ -11,6 +11,8 @@ import { meetingResponses, meetings, notes, personalPlannerItems as items, space
 import { monthWindow, type PlannerItem } from "@/lib/planner";
 import { plannerItem } from "@/lib/planner-data";
 import { todayInSeoul } from "@/lib/utils";
+import { myTimetable } from "@/lib/timetable-data";
+import { timetableEntries } from "@/lib/timetable";
 
 /** 한 달에 올리는 스페이스 할 일 상한. 이 이상은 화면에서도 읽을 수 없다. */
 const SPACE_TASK_LIMIT = 400;
@@ -137,7 +139,7 @@ export async function loadCalendarMonth(month: string): Promise<CalendarData> {
   ]);
   const linkTitles = new Map<string, string>([...linkedItems, ...linkedMeetings].map((row) => [row.id, row.title]));
 
-  const entries: CalendarEntry[] = [];
+  const entries: CalendarEntry[] = timetableEntries(await myTimetable(), range.from, range.to);
   for (const item of personal) {
     const entry = plannerToEntry(item, today, linkTitles);
     if (entry) entries.push(entry);

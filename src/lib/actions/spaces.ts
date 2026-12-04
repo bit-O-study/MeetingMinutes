@@ -26,15 +26,12 @@ export async function createSpace(input: { name: string; kind: SpaceKind }) {
   if (!parsed.success) throw new Error("이름(80자 이내)과 용도를 확인하세요.");
   const { name, kind } = parsed.data;
 
-  const [space] = await db
-    .insert(spaces)
-    .values({ name, kind, ownerId: user.id })
-    .returning();
-
-  await db.insert(spaceMembers).values({
-    spaceId: space.id,
-    userId: user.id,
-    role: "owner",
+  const space = await db.transaction(async tx => {
+    const [active] = await tx.select({ id: users.id }).from(users).where(and(eq(users.id, user.id), isNull(users.deactivatedAt))).for("update");
+    if (!active) throw new Error("다시 로그인해 주세요.");
+    const [created] = await tx.insert(spaces).values({ name, kind, ownerId: user.id }).returning();
+    await tx.insert(spaceMembers).values({ spaceId: created.id, userId: user.id, role: "owner" });
+    return created;
   });
 
   redirect(`/s/${space.id}`);
@@ -135,6 +132,8 @@ export async function transferOwnership(spaceId: string, toUserId: string) {
 
   if (actor === toUserId) return;
   await db.transaction(async (tx) => {
+    const [active] = await tx.select({ id: users.id }).from(users).where(and(eq(users.id, toUserId), isNull(users.deactivatedAt))).for("update");
+    if (!active) throw new Error("멤버가 아닙니다.");
     const [current] = await tx.select().from(spaces).where(eq(spaces.id, spaceId)).for("update");
     if (current?.ownerId !== actor) throw new Error("소유자가 변경되었습니다. 새로고침하세요.");
     const [target] = await tx.select().from(spaceMembers)

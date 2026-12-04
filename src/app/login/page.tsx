@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: {
     <section className={styles.story} aria-label="모아 소개">
       <Logo />
       <div className={styles.storyCopy}><h2>함께 나눈 이야기,<br /> 기록으로 이어가요.</h2><p>스터디 회의록과 인수인계 메모를 여럿이 동시에 쓰고,<br />결정한 내용과 다음 할 일까지 한곳에서 이어가세요.</p></div>
-      <div className={styles.orbits} aria-hidden="true"><i /><i /><i /></div>
+      <div className={styles.artwork} aria-hidden="true" />
     </section>
     <div className={styles.formSide}><section className={styles.form}>
       <div className="space-y-3">

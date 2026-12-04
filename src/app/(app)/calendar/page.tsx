@@ -16,8 +16,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const dayParam = typeof params.day === "string" && isIsoDay(params.day) && MONTH.test(monthOf(params.day)) ? params.day : null;
   const monthParam = typeof params.month === "string" && MONTH.test(params.month) ? params.month : null;
 
-  const anchorDay = view === "week" ? (dayParam ?? today) : monthParam ? (monthParam === monthOf(today) ? today : `${monthParam}-01`) : today;
-  const month = view === "week" ? monthOf(anchorDay) : (monthParam ?? monthOf(today));
+  const anchorDay = view === "week" ? (dayParam ?? today) : dayParam ?? (monthParam ? (monthParam === monthOf(today) ? today : `${monthParam}-01`) : today);
+  const month = monthOf(anchorDay);
 
   const [data, linkTargets] = await Promise.all([loadCalendarMonth(month), loadLinkTargets()]);
   return <CalendarView key={`${view}-${anchorDay}`} data={data} linkTargets={linkTargets} view={view} anchorDay={anchorDay} />;

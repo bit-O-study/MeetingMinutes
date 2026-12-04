@@ -15,6 +15,7 @@ export const PERSONAL_LAYER = "me";
 export type LinkTarget = { kind: "event" | "meeting"; id: string; title: string; when: string };
 
 export type EntrySource =
+  | { type: "timetable"; id: string }
   | { type: "planner"; id: string; version: number }
   | { type: "task"; id: string; spaceId: string; noteId: string }
   | { type: "meeting"; id: string; spaceId: string };

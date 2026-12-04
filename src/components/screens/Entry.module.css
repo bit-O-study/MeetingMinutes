@@ -27,3 +27,10 @@
   .formSide { flex:1; align-items:flex-start; padding:32px 24px 48px; }
   .form h1 { font-size:24px; }
 }
+
+.artwork { position:absolute; inset:44% 0 0; z-index:-1; background:url('/images/study-still-life.webp') center/cover; mask-image:linear-gradient(transparent,black 30%); }
+.story { background:var(--accent-soft); }
+.storyCopy { margin:60px 0 auto; padding-bottom:280px; }
+.formSide { background:var(--ground); }
+.form { max-width:420px; border:1px solid var(--line); border-radius:24px; padding:32px; background:var(--surface); box-shadow:var(--shadow-panel); }
+@media(max-width:767px) { .story { padding:22px 24px; } .storyCopy { margin:20px 0 0; padding-bottom:0; } .story h2 { font-size:23px; } .story p { display:none; } .artwork { inset:0; opacity:.18; mask-image:none; } .formSide { padding:24px 16px 40px; } .form { padding:24px; } }

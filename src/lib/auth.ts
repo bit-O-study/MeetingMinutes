@@ -27,7 +27,11 @@ const authConfig = NextAuth({
     {
       ...baseAdapter,
       createSession: baseAdapter.createSession!,
-      getSessionAndUser: baseAdapter.getSessionAndUser!,
+      async getSessionAndUser(token: string) {
+        const result = await baseAdapter.getSessionAndUser!(token);
+        // 삭제와 경합해 만들어진 옛 세션도 비활성 계정으로 로그인할 수 없어야 한다.
+        return result && !(result.user as typeof result.user & { deactivatedAt?: Date | null }).deactivatedAt ? result : null;
+      },
       updateSession: baseAdapter.updateSession!,
       deleteSession: baseAdapter.deleteSession!,
     },

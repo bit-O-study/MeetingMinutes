@@ -165,6 +165,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
 
   return (
     <div className="calendar-page mx-auto flex w-full flex-col gap-5 px-5 py-6">
+      <nav aria-label="일정 보기" className="schedule-tabs"><Link href="/calendar" aria-current="page">캘린더</Link><Link href="/calendar/timetable">시간표</Link></nav>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-2">
         <div className="flex items-center">
           <Link href={prevHref} aria-label={isWeek ? "이전 주" : "이전 달"} className={GHOST}><ChevronLeft className="size-[1.15rem]" /></Link>

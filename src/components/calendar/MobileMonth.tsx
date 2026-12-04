@@ -74,7 +74,7 @@ export function MobileMonth({ month, weeks, entries, toneOf, selectedDay, today,
                   {dots.map((entry) => (
                     <Dot key={entry.id} entry={entry} tone={toneOf(entry.layerId)} />
                   ))}
-                  {extra > 0 && <span aria-hidden="true" className="text-[9px] font-black leading-none">+</span>}
+                  {extra > 0 && <span aria-hidden="true" className="text-[9px] font-black leading-none">{dots.length + extra}</span>}
                 </span>
               </button>
             );

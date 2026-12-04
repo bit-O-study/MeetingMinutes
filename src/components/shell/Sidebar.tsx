@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Bell, CalendarDays, CheckSquare, Home, Plus, Star } from "lucide-react";
+import { Bell, CalendarDays, CheckSquare, Home, Plus, Star, Settings } from "lucide-react";
 
 import type { Space } from "@/lib/db/schema";
 import { NavLink } from "@/components/shell/NavLink";
@@ -74,6 +74,7 @@ export function Sidebar({
       <NavLink href="/spaces/new" className={`${item} text-ink-3`} activeClassName={on}>
         <Plus className="size-4" /> 새 프로젝트
       </NavLink>
+      <NavLink href="/settings" className={item} activeClassName={on}><Settings className="size-4" />설정</NavLink>
       <div className="sidebar-account"><AccountMenu user={user} showName signOutAction={async () => {
         "use server";
         await signOut({ redirectTo: "/login" });

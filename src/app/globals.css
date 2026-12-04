@@ -6,9 +6,9 @@
   --font-ui-serif: var(--font-ui-sans);
   --page-width: 1200px;
   --page-gutter: clamp(20px, 4vw, 48px);
-  --radius-control: 6px;
-  --radius-panel: 10px;
-  --radius-dialog: 14px;
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --radius-dialog: 22px;
   /* 목록 행 높이. 데스크톱은 촘촘하게 두고 터치 화면에서는 44px로 키운다(workspace.css). */
   --row-height: 32px;
   --shadow-panel: 0 2px 6px color-mix(in srgb, var(--ink) 2%, transparent);
@@ -41,19 +41,19 @@
 
 /* 모든 화면의 조작 색을 고정하고 프로젝트 식별 색과 분리한다. */
 :root {
-  --ground: rgb(247 248 250);
+  --ground: rgb(249 248 246);
   --surface: oklch(1 0 0);
-  --surface-2: rgb(240 242 246);
+  --surface-2: rgb(243 240 247);
 
   --ink: rgb(28 34 48);
   --ink-2: rgb(91 101 121);
   --ink-3: rgb(110 120 137);
 
-  --line: rgb(227 231 238);
-  --line-2: rgb(199 207 220);
+  --line: rgb(231 225 238);
+  --line-2: rgb(209 199 224);
 
-  --accent: rgb(70 85 205);
-  --accent-soft: rgb(237 240 253);
+  --accent: rgb(109 82 183);
+  --accent-soft: rgb(239 233 251);
   --on-accent: #ffffff;
 
   --ok: #1f7a4f;

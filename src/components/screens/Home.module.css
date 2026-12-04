@@ -25,7 +25,7 @@
   box-shadow: none;
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
-.home [data-project-target] > a { padding: 18px 14px; gap: 18px; }
+.home [data-project-target] > a { padding: 20px; gap: 18px; }
 .home [data-project-target] h3 { font-size: 15px; font-weight: 600; line-height: 1.6; }
 .home [data-project-target] > button:last-child:not(:first-child) {
   text-decoration: none;

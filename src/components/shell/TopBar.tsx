@@ -1,9 +1,7 @@
-import { Bell } from "lucide-react";
+import { Bell, Settings } from "lucide-react";
 import Link from "@/components/PendingLink";
 import { Logo } from "@/components/ui/Logo";
 
-import { signOut } from "@/lib/auth";
-import { AccountMenu } from "./AccountMenu";
 import { SearchButton } from "./SearchButton";
 
 /**
@@ -28,10 +26,7 @@ export function TopBar({
           <Bell className="size-5" />
           {inboxCount > 0 && <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-danger" />}
         </Link>
-        <AccountMenu user={user} signOutAction={async () => {
-          "use server";
-          await signOut({ redirectTo: "/login" });
-        }} />
+        <Link href="/settings" aria-label={`${user.name || "내"} 계정 설정`} className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-accent-soft"><Settings size={20} /></Link>
       </div>
     </header>
   );

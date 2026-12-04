@@ -154,3 +154,17 @@ input[type="checkbox"].status-check:disabled { opacity:.5; cursor:wait; }
 }
 /* 바깥 테두리가 초점을 알려 주므로 안쪽 입력칸의 선은 겹쳐 그리지 않는다. */
 .chat-composer textarea:focus-visible { outline:none; }
+
+/* 승인된 시안의 여백과 표면을 공통 메뉴에 적용한다. */
+.sidebar-link { min-height:42px; padding-inline:12px; border-radius:12px; }
+.sidebar-link-active { background:var(--surface); color:var(--accent); box-shadow:var(--shadow-panel); }
+.sidebar-child { min-height:34px; padding-left:34px; }
+.app-sidebar { background:var(--surface-2); }
+.sidebar-brand { margin-block:12px 24px; }
+.project-cover { position:relative; height:140px; margin:-20px -20px 6px; overflow:hidden; border-radius:17px 17px 0 0; }
+.project-cover img { object-fit:cover; }
+.project-illustrated-link { overflow:hidden; }
+.schedule-tabs { display:flex; gap:6px; padding:5px; width:fit-content; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
+.schedule-tabs a { display:flex; align-items:center; min-height:38px; padding:6px 18px; border-radius:8px; font-size:13px; color:var(--ink-2); }
+.schedule-tabs a[aria-current="page"] { background:var(--surface); color:var(--accent); box-shadow:var(--shadow-panel); }
+@media(max-width:767px) { .project-cover { height:128px; } }

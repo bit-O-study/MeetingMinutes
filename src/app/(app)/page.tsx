@@ -1,6 +1,9 @@
 import Link from "@/components/PendingLink";
+import { HomeHero } from "@/components/screens/HomeHero";
+import { myTimetable } from "@/lib/timetable-data";
+import { timetableEntries } from "@/lib/timetable";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
-import { ChevronRight, FileText, Folder, ListTodo, Plus } from "lucide-react";
+import { ChevronRight, FileText, Folder, ListTodo, Plus, Settings } from "lucide-react";
 import { assignedIssues } from "@/components/screens/assigned-issues";
 import styles from "@/components/screens/Dashboard.module.css";
 import { listMySpaces } from "@/lib/access";
@@ -38,8 +41,9 @@ export default async function HomePage() {
   ]) : [[], []];
   const noteCounts = new Map(counts.map(row => [row.spaceId, row.total]));
   const kindLabels = { study: "스터디", handover: "인수인계", general: "일반" };
-  const appointments = await todaysAppointments(today);
+  const [appointments, timetable] = await Promise.all([todaysAppointments(today), myTimetable()]);
   const agenda = [
+    ...timetableEntries(timetable, today, today).map(item => ({ key: item.id, href: item.href ?? "/calendar", when: `${item.from} – ${item.to}`, title: item.title, note: "시간표" })),
     ...appointments.map(a => ({ key: a.id, href: `/s/${a.spaceId}/m/${a.id}`, when: a.from && a.to ? `${a.from} – ${a.to}` : "종일", title: a.title, note: a.needsMyAnswer ? "응답 필요" : names.get(a.spaceId) ?? "" })),
     ...calendar.filter(item => occursOn(item, today) && !item.done).map(item => ({ key: item.id, href: `/calendar?day=${today}`, when: plannerWhen(item), title: item.title, note: "" })),
   ];
@@ -54,9 +58,15 @@ export default async function HomePage() {
   return <div className={styles.home}>
     <header className={styles.greeting}>
       <div><Link href="/calendar" className={styles.date}>{dateLabel}<ChevronRight size={14} /></Link>
-      <h1>오늘</h1></div>
-      <Link href="/spaces/new" className={styles.primary}><Plus size={16} />새 프로젝트</Link>
+      <h1>반가워요, {user.name || "모아"}님</h1></div>
+      <Link href="/settings" aria-label="설정" className={styles.settings}><Settings size={21} /></Link>
     </header>
+    <HomeHero href={recent[0] ? `/s/${recent[0].spaceId}/n/${recent[0].id}` : undefined} />
+        <section className={styles.agenda} aria-label="오늘의 일정">
+          <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
+          {agenda.length ? agenda.slice(0, 4).map(item => <Link href={item.href} key={item.key} className={styles.agendaItem}><small>{item.when}{item.note && ` · ${item.note}`}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
+          {agenda.length > 4 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 4}개 더 보기 →</Link>}
+        </section>
     <div className={styles.overview}>
       <div className={styles.column}>
         <HomeFocus items={focus} today={today} />
@@ -67,13 +77,9 @@ export default async function HomePage() {
         </section>}
       </div>
       <div className={styles.column}>
-        <section className={styles.agenda} aria-label="오늘의 일정">
-          <div className={styles.sectionHeading}><h2>오늘의 일정</h2><Link href="/calendar">전체 보기 →</Link></div>
-          {agenda.length ? agenda.slice(0, 4).map(item => <Link href={item.href} key={item.key} className={styles.agendaItem}><small>{item.when}{item.note && ` · ${item.note}`}</small><strong>{item.title}</strong></Link>) : <p className="py-5 text-sm text-ink-2">오늘은 예정된 일정이 없습니다.</p>}
-          {agenda.length > 4 && <Link href={`/calendar?day=${today}`} className={styles.agendaMore}>{agenda.length - 4}개 더 보기 →</Link>}
-        </section>
+
         <section aria-labelledby="resume-heading" className={styles.section}>
-          <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 작업하기</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
+          <div className={styles.sectionHeading}><h2 id="resume-heading">이어서 쓰는 노트</h2><Link href="/projects">프로젝트 보기<ChevronRight size={15} /></Link></div>
           {recent.length > 0 ? <ListBox>{recent.map(note => <ListRow key={note.id} href={`/s/${note.spaceId}/n/${note.id}`}
             title={note.title} sub={`${names.get(note.spaceId)} · ${relativeTime(note.updatedAt)}`}
             leading={<FileText className="shrink-0 text-ink-3" size={16} />} />)}</ListBox>

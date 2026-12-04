@@ -3,9 +3,9 @@
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions } from "@/lib/db/schema";
+import { sessions, users } from "@/lib/db/schema";
 import { hashSessionToken, isHashedSessionToken } from "@/lib/token-store";
 import { loginInput, loginReturnTo, registrationInput } from "@/lib/login-input";
 import { allowAuthAttempt, authenticatePasswordUser, clearAuthAttempts, registerPasswordUser } from "@/lib/password-auth";
@@ -21,6 +21,8 @@ async function startSession(userId: string) {
   const sessionToken = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await db.transaction(async (tx) => {
+    const [user] = await tx.select({ deactivatedAt: users.deactivatedAt }).from(users).where(eq(users.id, userId)).for("update");
+    if (!user || user.deactivatedAt) throw new Error("비활성 계정");
     // 이전 세션은 해시 행과 (전환 전) 평문 행을 모두 지운다.
     if (previous) {
       const stale = isHashedSessionToken(previous) ? [hashSessionToken(previous)] : [hashSessionToken(previous), previous];
