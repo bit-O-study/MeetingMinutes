@@ -80,7 +80,6 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
           <Link href={"/s/" + spaceId + "/new"} className={buttonClass("primary", "sm")}>
             <Plus className="size-4" />새 노트
           </Link>
-          <Link href={"/s/" + spaceId + "/files"} className={buttonClass("ghost", "sm")}>배포 파일</Link>
         </div>
       </header>
 
