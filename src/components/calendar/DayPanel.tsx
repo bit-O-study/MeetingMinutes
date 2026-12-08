@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/PendingLink";
-import { AlarmClock, CalendarDays, CalendarRange, Check, Clock, Link2 } from "lucide-react";
+import { AlarmClock, CalendarDays, CalendarRange, Check, Clock, Link2, Plus } from "lucide-react";
 
 import { shortDay, weekdayLabel } from "@/lib/calendar-dates";
 import { compareEntries, occursOnDay, type CalendarEntry } from "@/lib/calendar-entries";
@@ -19,6 +19,7 @@ type Props = {
   pendingId: string | null;
   onOpenEntry: (entry: CalendarEntry) => void;
   onToggle: (entry: CalendarEntry, done: boolean) => void;
+  onCreate?: (kind: "event" | "task", day: string) => void;
 };
 
 function RelativeDay({ day, today }: { day: string; today: string }) {
@@ -31,11 +32,11 @@ function RelativeDay({ day, today }: { day: string; today: string }) {
  * 선택한 날의 목록. 날짜를 크게 보이고, 각 항목은 옅은 색면 위에 아이콘·시각·연결을 한 줄로 얹는다.
  * 글자 라벨(레이어 이름, 종류 이름)은 빼고 점 색과 아이콘으로 대신한다. 정확한 이름은 읽어 주기·툴팁에서 알려 준다.
  */
-export function DayPanel({ day, today, entries, toneOf, layerLabel, pendingId, onOpenEntry, onToggle }: Props) {
+export function DayPanel({ day, today, entries, toneOf, layerLabel, pendingId, onOpenEntry, onToggle, onCreate }: Props) {
   const list = entries.filter((entry) => occursOnDay(entry, day)).sort(compareEntries);
   return (
     <section aria-label={`${shortDay(day)} 일정`} className="flex flex-col gap-4">
-      <header className="flex items-end gap-2.5">
+      <header className="flex flex-wrap items-end gap-2.5">
         <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums">{Number(day.slice(8))}</span>
         <span className="pb-1 text-sm font-semibold text-ink-2">{Number(day.slice(5, 7))}월 {weekdayLabel(day)}요일</span>
         <span className="pb-1"><RelativeDay day={day} today={today} /></span>
@@ -67,10 +68,10 @@ export function DayPanel({ day, today, entries, toneOf, layerLabel, pendingId, o
                     role="checkbox"
                     aria-checked={entry.done}
                     aria-label={`${entry.title} 완료`}
-                    disabled={pendingId === entry.id}
+                    disabled={pendingId !== null}
                     onClick={() => onToggle(entry, !entry.done)}
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-full border-2 border-[var(--c)] text-on-accent transition-colors",
+                      "grid size-11 shrink-0 place-items-center rounded-full border-2 border-[var(--c)] text-on-accent transition-colors sm:size-7",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50",
                       entry.done ? "bg-[var(--c)]" : "bg-surface",
                     )}
@@ -109,6 +110,7 @@ export function DayPanel({ day, today, entries, toneOf, layerLabel, pendingId, o
         </ul>
       )}
 
+      {onCreate && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onCreate("event", day)} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft px-3 text-sm font-medium text-accent"><Plus className="size-4" />일정 추가</button><button type="button" onClick={() => onCreate("task", day)} className="min-h-11 rounded-lg px-3 text-sm text-ink-2 hover:bg-surface-2">할 일 추가</button></div>}
     </section>
   );
 }

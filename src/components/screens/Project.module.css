@@ -31,6 +31,11 @@
 .chatPage :global(.chat-overview) { min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
 .chatPage :global(.chat-dock) { position:static; }
 @media(max-width:767px) {
-  .chatPage.chatPage { padding-bottom:0; }
+  .chatPage.chatPage { padding-top:16px; padding-bottom:0; gap:16px; }
+  /* 긴 프로젝트명도 두 줄 안에서 읽게 해 작은 화면의 대화 공간을 확보한다. */
+  .chatPage .heading { flex-wrap:nowrap; align-items:flex-start; gap:12px; }
+  .chatPage .identity { flex-basis:0; gap:8px; }
+  .chatPage .identity h1 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:16px; }
+  .chatPage .identity > :first-child { display:none; }
   .chatPage :global(.chat-dock) { margin-inline:calc(-1 * var(--page-gutter)); }
 }

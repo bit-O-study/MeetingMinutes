@@ -1,0 +1,185 @@
+import "./load-env.mjs";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import { eq } from "drizzle-orm";
+import { chromium, expect, type Browser } from "@playwright/test";
+import { db, sql } from "../src/lib/db";
+import { users, sessions, personalPlannerItems, personalTimetable, spaces, spaceMembers, projectMessages } from "../src/lib/db/schema";
+import { hashSessionToken } from "../src/lib/token-store";
+import { todayInSeoul } from "../src/lib/utils";
+import { addDays } from "../src/lib/calendar-dates";
+
+// 검증용 사용자만 만들고 종료 시 그 사용자와 종속 기록을 정리한다.
+const base=process.env.PLANNER_TEST_URL || "http://127.0.0.1:3292";
+const userId=randomUUID(), spaceId=randomUUID(), today=todayInSeoul();
+const output=".data/planner-polish";
+let browser:Browser|undefined;
+try {
+  await mkdir(output,{recursive:true});
+  await db.insert(users).values({id:userId,name:"플래너 검증",email:`planner-polish-${userId}@example.invalid`});
+  await db.insert(spaces).values({id:spaceId,ownerId:userId,name:"작은 화면에서도 대화할 공간이 충분한지 확인하는 긴 프로젝트 이름"});
+  await db.insert(spaceMembers).values({spaceId,userId,role:"owner"});
+  await db.insert(projectMessages).values(Array.from({length:35},(_,i)=>({id:randomUUID(),spaceId,createdBy:userId,body:`메시지 ${i+1}. 긴 대화의 첫 메시지와 마지막 메시지를 확인합니다.`})));
+  const token=randomBytes(32).toString("hex");
+  await db.insert(sessions).values({sessionToken:hashSessionToken(token),userId,expires:new Date(Date.now()+3600000)});
+  browser=await chromium.launch({channel:"msedge",headless:true});
+  const context=await browser.newContext({viewport:{width:1440,height:900}});
+  await context.addInitScript("window.__name = (fn) => fn");
+  await context.addCookies(["authjs.session-token","__Secure-authjs.session-token"].map(name=>({name,value:token,domain:new URL(base).hostname,path:"/",httpOnly:true,secure:name.startsWith("__Secure-"),sameSite:"Lax" as const})));
+  const page=await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors:string[]=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  const go=async(path:string)=>{await page.goto(base+path,{waitUntil:"networkidle",timeout:60000});};
+  const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),"문서 가로 넘침");
+  const mine=()=>db.select().from(personalPlannerItems).where(eq(personalPlannerItems.ownerId,userId));
+
+  await go("/calendar");
+  await page.getByRole("button",{name:"일정 추가",exact:true}).click();
+  let dialog=page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("제목",{exact:true}).fill("검증 일정");
+  await dialog.getByRole("button",{name:"종일",exact:true}).click();
+  await dialog.getByRole("button",{name:"등록하기",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async()=>(await mine()).filter(row=>row.title==="검증 일정").length).toBe(1);
+  await page.getByRole("button",{name:/일정, 검증 일정,/}).last().click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByLabel("제목",{exact:true}).fill("자동 저장된 일정");
+  await expect(dialog.getByRole("status")).toHaveText("자동 저장됨",{timeout:20000});
+  await expect.poll(async()=>(await mine()).find(row=>row.title==="자동 저장된 일정")?.version).toBe(2);
+  await expect(dialog.getByLabel("제목",{exact:true})).toBeFocused();
+  await page.route("**/calendar",async route=>{if(route.request().method()==="POST") await new Promise(resolve=>setTimeout(resolve,1000));await route.continue();});
+  const savingRequest=page.waitForRequest(request=>request.method()==="POST" && Boolean(request.headers()["next-action"]));
+  await dialog.getByLabel("제목",{exact:true}).fill("저장 도중 첫 입력");
+  await savingRequest;
+  await dialog.getByLabel("제목",{exact:true}).fill("자동 저장된 일정");
+  await expect.poll(async()=>(await mine()).find(row=>row.title==="자동 저장된 일정")?.version,{timeout:20000}).toBe(4);
+  await expect(dialog.getByLabel("제목",{exact:true})).toBeFocused();
+  await page.unroute("**/calendar");
+  await dialog.getByRole("button",{name:"완료",exact:true}).click();
+  console.log("PASS 일정 등록 · 자동 저장 · 중복 없는 DB 반영");
+
+  await page.getByRole("button",{name:"할 일 추가",exact:true}).click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByLabel("제목",{exact:true}).fill("검증 할 일");
+  await dialog.getByRole("button",{name:"등록하기",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("checkbox",{name:"검증 할 일 완료",exact:true}).click();
+  await expect.poll(async()=>Boolean((await mine()).find(row=>row.title==="검증 할 일")?.doneAt)).toBe(true);
+  await page.reload({waitUntil:"networkidle"});
+  await expect(page.getByRole("checkbox",{name:"검증 할 일 완료",exact:true})).toHaveAttribute("aria-checked","true");
+  console.log("PASS 할 일 등록 · 완료 · 새로고침 후 유지");
+
+  await page.getByRole("button",{name:/일정, 자동 저장된 일정,/}).last().click();
+  dialog=page.getByRole("dialog");
+  const title=dialog.getByLabel("제목",{exact:true});
+  await title.dispatchEvent("compositionstart");
+  await title.fill("자동 저장된 일정 한글");
+  await page.waitForTimeout(1200);
+  assert.equal((await mine()).find(row=>row.title==="자동 저장된 일정 한글"),undefined);
+  await title.dispatchEvent("compositionend");
+  await expect.poll(async()=>(await mine()).some(row=>row.title==="자동 저장된 일정 한글")).toBe(true);
+  await dialog.getByRole("button",{name:"완료",exact:true}).click();
+  await page.getByRole("button",{name:"일정 추가",exact:true}).click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByLabel("제목",{exact:true}).fill("시간이 있는 일정");
+  await dialog.getByRole("button",{name:"등록하기",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button",{name:"일정 추가",exact:true}).click();
+  dialog=page.getByRole("dialog");
+  await expect(dialog.getByText("같은 시간에 일정 1개가 있어요.")).toBeVisible();
+  await dialog.getByRole("button",{name:"입력 취소",exact:true}).click();
+  console.log("PASS 한글 조합 중 저장 보류 · 종료 후 저장 · 시간 겹침 안내");
+
+  const selected=addDays(today,2);
+  await page.getByRole("button",{name:"날짜로 이동",exact:true}).click();
+  dialog=page.getByRole("dialog",{name:"날짜로 이동"});
+  await dialog.getByLabel("이동할 날짜").fill(selected);
+  await dialog.getByRole("button",{name:"이동",exact:true}).click();
+  await expect(page).toHaveURL(new RegExp(`day=${selected}`));
+  await page.getByRole("link",{name:"주 보기",exact:true}).click();
+  await expect(page).toHaveURL(new RegExp(`view=week&day=${selected}`));
+  await page.getByRole("link",{name:"월 보기",exact:true}).click();
+  await expect(page).toHaveURL(new RegExp(`day=${selected}`));
+  await page.getByRole("link",{name:"오늘로",exact:true}).click();
+  await page.getByRole("link",{name:"목록 보기",exact:true}).click();
+  await page.getByLabel("이 달의 일정 찾기").fill("없는 검색어");
+  await expect(page.getByText("일치하는 일정이 없습니다. 다른 검색어로 찾아보세요.")).toBeVisible();
+  await page.getByLabel("이 달의 일정 찾기").fill("자동 저장");
+  await expect(page.getByRole("button",{name:/자동 저장된 일정/})).toBeVisible();
+  console.log("PASS 날짜 이동 · 월/주 선택 날짜 유지 · 목록 검색");
+
+  for(const width of [1440,768,390,320]) {
+    await page.setViewportSize({width,height:width<768?568:800});
+    for(const route of ["/calendar","/calendar?view=week","/calendar?view=agenda","/calendar/timetable"]) {
+      await go(route);await noOverflow();
+      await page.screenshot({path:`${output}/${route.replace(/[^a-z]/g,"-")}-${width}.png`,fullPage:true});
+    }
+    await go(`/s/${spaceId}`);
+    await noOverflow();
+    const metrics=await page.getByRole("list",{name:"프로젝트 메시지"}).evaluate(el=>({height:el.clientHeight,doc:document.documentElement.scrollHeight,viewport:innerHeight}));
+    assert.ok(metrics.height>=120,`대화 공간 부족 ${width}: ${JSON.stringify(metrics)}`);
+    assert.equal(metrics.doc,metrics.viewport);
+    await page.screenshot({path:`${output}/chat-${width}.png`});
+    await page.getByLabel("메시지",{exact:true}).fill("첫 줄\n둘째 줄\n셋째 줄\n마지막 줄");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight));
+  }
+  console.log("PASS 4개 크기 월/주/목록/시간표 · 대화 공간 · 여러 줄 입력");
+
+  await go("/calendar/timetable");
+  await page.getByRole("button",{name:"시간 추가",exact:true}).click();
+  dialog=page.getByRole("dialog",{name:"시간 추가"});
+  await expect(dialog.getByLabel("이름",{exact:true})).toBeFocused();
+  await dialog.getByLabel("이름",{exact:true}).fill("일요일 반복 일정");
+  await dialog.getByLabel("요일",{exact:true}).selectOption("0");
+  await dialog.getByRole("button",{name:"캘린더에 적용",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async()=>(await db.select().from(personalTimetable).where(eq(personalTimetable.ownerId,userId)))[0]?.weekday).toBe(0);
+  await go("/calendar?view=agenda");
+  await expect(page.getByRole("link",{name:/일요일 반복 일정/}).first()).toBeVisible();
+  await page.getByRole("link",{name:/일요일 반복 일정/}).first().click();
+  dialog=page.getByRole("dialog",{name:"시간 수정"});
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("이름",{exact:true}).fill("취소할 변경");
+  page.once("dialog",prompt=>prompt.dismiss());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  page.once("dialog",prompt=>prompt.accept());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  console.log("PASS 주말 반복 저장 · 캘린더 연결 · 변경 취소 보호");
+
+  await go("/calendar");
+  await page.getByRole("button",{name:/할 일, 검증 할 일,/}).last().click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"삭제",exact:true}).click();
+  await expect(dialog.getByRole("alertdialog",{name:"삭제 확인"})).toBeVisible();
+  await dialog.getByRole("button",{name:"삭제하기",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async()=>(await mine()).filter(row=>row.title==="검증 할 일").length).toBe(0);
+  await page.getByRole("button",{name:"일정 추가",exact:true}).click();
+  dialog=page.getByRole("dialog");
+  const createBounds=await dialog.getByRole("button",{name:"등록하기",exact:true}).boundingBox();
+  assert.ok(createBounds && createBounds.y>=0 && createBounds.y+createBounds.height<=568,"모바일 등록 버튼 가림");
+  await page.screenshot({path:`${output}/planner-dialog-320.png`});
+  await dialog.getByRole("button",{name:"입력 취소",exact:true}).click();
+  console.log("PASS 삭제 확인 · DB 삭제 · 모바일 등록 버튼 고정");
+
+  await context.addInitScript("Storage.prototype.getItem = function() { throw new Error('blocked') }; Storage.prototype.setItem = function() { throw new Error('blocked') }");
+  await go("/calendar");
+  await page.getByLabel("보여 줄 일정",{exact:true}).first().click();
+  const toggle=page.getByRole("button",{name:"내 일정",exact:true});
+  await expect(toggle).toHaveAttribute("aria-pressed","true");
+  await toggle.click();await expect(toggle).toHaveAttribute("aria-pressed","false");
+  await toggle.click();await expect(toggle).toHaveAttribute("aria-pressed","true");
+  console.log("PASS 저장소 차단 환경의 필터 변경/복구");
+  assert.deepEqual(errors,[]);
+} finally {
+  await browser?.close();
+  await db.delete(spaces).where(eq(spaces.id,spaceId));
+  await db.delete(users).where(eq(users.id,userId));
+  await sql.end();
+  console.log("임시 검증 데이터 정리 완료");
+}

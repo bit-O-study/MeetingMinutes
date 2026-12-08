@@ -28,7 +28,7 @@
   .form h1 { font-size:24px; }
 }
 
-.artwork { position:absolute; inset:44% 0 0; z-index:-1; background:url('/images/study-still-life.webp') center/cover; mask-image:linear-gradient(transparent,black 30%); }
+.artwork { position:absolute; inset:44% 0 0; z-index:-1; background:url('/images/moa-notes-v1.webp') center/cover; mask-image:linear-gradient(transparent,black 30%); }
 .story { background:var(--accent-soft); }
 .storyCopy { margin:60px 0 auto; padding-bottom:280px; }
 .formSide { background:var(--ground); }

@@ -1,0 +1,2 @@
+ALTER TABLE "personal_timetable" DROP CONSTRAINT "personal_timetable_weekday_check";--> statement-breakpoint
+ALTER TABLE "personal_timetable" ADD CONSTRAINT "personal_timetable_weekday_check" CHECK ("personal_timetable"."weekday" between 0 and 6);

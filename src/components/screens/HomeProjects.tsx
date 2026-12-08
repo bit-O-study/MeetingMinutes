@@ -272,7 +272,7 @@ export function HomeProjects({ userId, projects, initial }: { userId: string; pr
             onClick={event => { if (event.detail !== 0 && suppressClick.current) { event.preventDefault(); suppressClick.current = false; } }}
             style={{ WebkitTouchCallout: "none" }}
             className="project-illustrated-link rounded-2xl flex min-w-0 flex-1 touch-pan-y select-none flex-col gap-3 p-5 focus-visible:outline-2 focus-visible:outline-accent">
-            <div className="project-cover"><Image src={project.kindLabel === "스터디" ? "/images/study-still-life.webp" : "/images/project-architecture.webp"} alt="" fill sizes="(max-width: 767px) 100vw, 50vw" /></div>
+            <div className="project-cover"><Image src={project.kindLabel === "스터디" ? "/images/moa-week-v1.webp" : "/images/moa-notes-v1.webp"} alt="" fill sizes="(max-width: 767px) 100vw, 50vw" /></div>
             <div className="flex flex-wrap items-start gap-2 pr-8"><span className="text-xs font-semibold text-ink-3">{project.kindLabel}</span></div>
             <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-sm sm:text-base font-semibold tracking-tight text-ink">{project.name}</h3>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2"><AvatarStack people={project.people} /><span className="truncate text-xs text-ink-3">노트 {project.noteCount} · {project.activityLabel}</span></div>

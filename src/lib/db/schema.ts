@@ -662,7 +662,7 @@ export const personalTimetable = pgTable("personal_timetable", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [
   index("personal_timetable_owner_idx").on(t.ownerId, t.startDate, t.endDate),
-  check("personal_timetable_weekday_check", sql`${t.weekday} between 1 and 5`),
+  check("personal_timetable_weekday_check", sql`${t.weekday} between 0 and 6`),
   check("personal_timetable_dates_check", sql`${t.startDate} <= ${t.endDate}`),
   check("personal_timetable_times_check", sql`${t.from} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.to} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.from} < ${t.to}`),
   check("personal_timetable_title_check", sql`char_length(trim(${t.title})) between 1 and 80`),

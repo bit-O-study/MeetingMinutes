@@ -9,10 +9,10 @@ import { PREVIEW_LINK_TARGETS, PREVIEW_TODAY, previewCalendar } from "../fixture
 export default async function PreviewCalendarPage({ searchParams }: PageProps<"/dev/calendar">) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
-  const view = params.view === "week" ? "week" : "month";
+  const view = params.view === "week" || params.view === "agenda" ? params.view : "month";
   const dayParam = typeof params.day === "string" && isIsoDay(params.day) ? params.day : null;
   const monthParam = typeof params.month === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : null;
-  const anchorDay = view === "week" ? (dayParam ?? PREVIEW_TODAY) : monthParam ? `${monthParam}-01` : PREVIEW_TODAY;
-  const month = view === "week" ? monthOf(anchorDay) : (monthParam ?? monthOf(PREVIEW_TODAY));
+  const anchorDay = dayParam ?? (monthParam ? `${monthParam}-01` : PREVIEW_TODAY);
+  const month = monthOf(anchorDay);
   return <CalendarView key={`${view}-${anchorDay}`} data={previewCalendar(month)} linkTargets={PREVIEW_LINK_TARGETS} view={view} anchorDay={anchorDay} preview />;
 }

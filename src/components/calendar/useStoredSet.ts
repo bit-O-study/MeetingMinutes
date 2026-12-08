@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { createPreferenceStore } from "@/lib/browser-preferences";
 
 const listeners = new Set<() => void>();
+const preferences = createPreferenceStore(() => window.localStorage);
 
 function subscribe(callback: () => void) {
   listeners.add(callback);
@@ -14,11 +16,7 @@ function subscribe(callback: () => void) {
 }
 
 function read(key: string): string {
-  try {
-    return window.localStorage.getItem(key) ?? "";
-  } catch {
-    return "";
-  }
+  return preferences.read(key);
 }
 
 /**
@@ -31,17 +29,13 @@ export function useStoredSet(key: string): [ReadonlySet<string>, (id: string) =>
   const set = useMemo(() => new Set(raw ? raw.split(",") : []), [raw]);
   const toggle = useCallback(
     (id: string) => {
-      const next = new Set(set);
+      const next = new Set(read(key).split(",").filter(Boolean));
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      try {
-        window.localStorage.setItem(key, [...next].join(","));
-      } catch {
-        /* 저장하지 못해도 이번 화면에서는 동작한다 */
-      }
+      preferences.write(key, [...next].join(","));
       listeners.forEach((listener) => listener());
     },
-    [key, set],
+    [key],
   );
   return [set, toggle];
 }
