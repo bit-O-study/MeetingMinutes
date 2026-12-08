@@ -152,6 +152,18 @@ getRevisionContent(noteId, revisionId)
 restoreRevision(noteId, revisionId)
 ```
 
+### 논리 거미줄 — `@/lib/actions/reasoning` (docs/REASON-WEB.md)
+
+```ts
+getReasonWeb(spaceId) → ReasonWebData        // 처음 열면 목표 카드를 만든다
+addReasonCards({ spaceId, nodes, syllogism?, objection? })
+linkSyllogism / removeSyllogism / updateReasonBody / moveReasonNodes
+setReasonRejected / deleteReasonNode / saveReasonFeature
+addReasonCriterion / updateReasonCriterion / deleteReasonCriterion
+linkReasonSource / unlinkReasonSource / listReasonSourceCandidates
+issueFromConclusion({ spaceId, id }) → { issueId }   // issues.conclusionId로 결론을 가리킨다
+```
+
 **초대·삭제처럼 소유자 전용 동작은 실패 시 404로 착지한다.** 버튼을 보여 줄지 말지는
 `requireSpaceMember`가 돌려주는 `role`로 판단한다.
 
@@ -246,7 +258,21 @@ Codex가 필요한데 없는 것을 여기 적는다. Claude가 구현하고 체
 
 ---
 
+### 2026-12-08 — 프로젝트 화면에 「기획」 진입점 (Claude → Codex)
+
+- **TODO(CODEX):** `src/app/(app)/s/[spaceId]/page.tsx` 헤더나 탭 줄에 `/s/[spaceId]/web`(기획 거미줄)로 가는 링크를 하나 둔다. 탭으로 넣지 않는 이유: 캔버스가 화면 전체 높이를 써야 해서 별도 경로로 만들었다. 지금은 사이드바 링크만 있다.
+- 이슈 상세에 `issue.conclusionId`가 있으면 「왜 이 이슈? → 거미줄에서 보기」 링크를 둘 수 있다(선택).
+
+---
+
 ## 5. 변경 로그
+
+### 2026-12-08 — 논리 거미줄(기획 캔버스) 1차 · Claude
+
+- 사용자 요청: 프로젝트마다 삼단논법(대전제 + 소전제 → 결론)으로 필요한 기능을 거미줄처럼 이어 생각하고, 나온 기능을 눌러 정리하는 피그마식 캔버스. 설계는 `docs/REASON-WEB.md`.
+- 스키마: `reason_nodes` · `reason_syllogisms` · `reason_objections` · `reason_sources` · `reason_features` · `reason_criteria` 추가, `issues.conclusion_id`(nullable) 추가. 마이그레이션 `drizzle/0018_reason_web.sql`.
+- 마이그레이션 번호: Codex의 `0017_clever_jetstream` 다음인 0018로 맞췄다. 운영 DB에는 2026-12-08 이미 적용됨(작업 PC의 DB 접속이 운영 터널이라 개발 중 `db:migrate`로 적용됐다. 추가만 하는 변경이라 기존 화면에 영향 없음).
+- 화면: `/s/[spaceId]/web`(Claude 소유), 사이드바 프로젝트 하위에 「기획 거미줄」 링크. 개발 미리보기 `/dev/reason`.
 
 ### 2026-12-04 — 승인한 웹·모바일 시안 실제 적용
 

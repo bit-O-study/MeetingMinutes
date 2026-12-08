@@ -44,6 +44,13 @@ export function ProjectTree({ spaces }: { spaces: { id: string; name: string }[]
                 </Link>
               );
             })}
+            {/* 거미줄은 탭이 아니라 별도 화면이다 — 캔버스가 화면 전체 높이를 써야 해서. */}
+            {inside && (
+              <Link href={`${base}/web`} aria-current={path === `${base}/web` ? "page" : undefined}
+                className={cn("sidebar-link sidebar-child", path === `${base}/web` && "sidebar-link-active")}>
+                기획 거미줄
+              </Link>
+            )}
           </div>
         );
       })}
