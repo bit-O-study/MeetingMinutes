@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/PendingLink";
-import { AlarmClock, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Layers, ListChecks, ListPlus, Plus, Users } from "lucide-react";
+import { AlarmClock, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Layers, List, ListChecks, ListPlus, Plus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -21,11 +21,13 @@ import { MobileMonth } from "./MobileMonth";
 import { MonthGrid } from "./MonthGrid";
 import { useStoredSet } from "./useStoredSet";
 import { WeekView } from "./WeekView";
+import { DateJump } from "./DateJump";
+import { AgendaView } from "./AgendaView";
 
 type Props = {
   data: CalendarData;
   linkTargets: LinkTarget[];
-  view: "month" | "week";
+  view: "month" | "week" | "agenda";
   /** 월 보기에서는 처음 선택할 날, 주 보기에서는 보여 줄 주에 속한 날 */
   anchorDay: string;
   /** 서버 액션 없이 화면만 확인하는 개발용 미리보기에서 true */
@@ -34,8 +36,8 @@ type Props = {
 
 const HIDE_DONE = "~done";
 /** 배경 없는 작은 아이콘 버튼. 머리에 같은 무게의 상자가 늘어서지 않게 평소에는 면을 두지 않는다. */
-const GHOST = "press grid size-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
-const MENU = "absolute right-0 top-11 z-30 w-60 rounded-2xl bg-surface p-1.5 shadow-[var(--shadow-float)]";
+const GHOST = "press grid size-11 sm:size-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
+const MENU = "absolute right-0 top-12 z-30 max-h-[60dvh] w-60 max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-surface p-1.5 shadow-[var(--shadow-float)]";
 const MENU_ROW = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-surface-2";
 
 /**
@@ -49,6 +51,7 @@ const MENU_ROW = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-lef
 export function CalendarView({ data, linkTargets, view, anchorDay, preview = false }: Props) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const toggleLock = useRef(false);
   const [, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [hidden, toggleHidden] = useStoredSet("moa.calendar.hidden");
@@ -103,7 +106,8 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
 
   const toggle = useCallback(
     (entry: CalendarEntry, done: boolean) => {
-      if (preview) return;
+      if (preview || toggleLock.current) return;
+      toggleLock.current = true;
       setError("");
       setPendingId(entry.id);
       startTransition(async () => {
@@ -118,6 +122,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
         } catch {
           setError("반영하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
         } finally {
+          toggleLock.current = false;
           setPendingId(null);
         }
       });
@@ -142,12 +147,13 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
   }, [entries, month, today]);
 
   const isWeek = view === "week";
+  const isAgenda = view === "agenda";
   const weekEnd = addDays(weekStart, 6);
   const base = preview ? "/dev/calendar" : "/calendar";
-  const prevHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, -7)}` : `${base}?month=${addMonths(month, -1)}`;
-  const nextHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, 7)}` : `${base}?month=${addMonths(month, 1)}`;
-  const todayHref = isWeek ? `${base}?view=week&day=${today}` : base;
-  const monthHref = `${base}?month=${monthOf(selectedDay)}`;
+  const prevHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, -7)}` : `${base}?view=${view}&month=${addMonths(month, -1)}`;
+  const nextHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, 7)}` : `${base}?view=${view}&month=${addMonths(month, 1)}`;
+  const todayHref = `${base}?view=${view}&day=${today}`;
+  const monthHref = `${base}?day=${selectedDay}`;
   const weekHref = `${base}?view=week&day=${selectedDay}`;
 
   const panel = (
@@ -160,6 +166,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
       pendingId={pendingId}
       onOpenEntry={open}
       onToggle={toggle}
+      onCreate={create}
     />
   );
 
@@ -168,9 +175,9 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
       <nav aria-label="일정 보기" className="schedule-tabs"><Link href="/calendar" aria-current="page">캘린더</Link><Link href="/calendar/timetable">시간표</Link></nav>
       <header className="flex flex-wrap items-center gap-x-2 gap-y-2">
         <div className="flex items-center">
-          <Link href={prevHref} aria-label={isWeek ? "이전 주" : "이전 달"} className={GHOST}><ChevronLeft className="size-[1.15rem]" /></Link>
+          <Link href={prevHref} aria-label={isWeek ? "이전 주" : "이전 달"} className={cn(GHOST,"max-sm:w-9")}><ChevronLeft className="size-[1.15rem]" /></Link>
           <h1
-            className="flex min-w-[5.75rem] items-baseline justify-center gap-1.5 px-1"
+            className="flex min-w-[5rem] items-baseline justify-center gap-1.5 px-1"
             aria-label={isWeek ? `${weekStart} 부터 ${weekEnd} 까지` : `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`}
           >
             {isWeek ? (
@@ -182,11 +189,12 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
               </>
             )}
           </h1>
-          <Link href={nextHref} aria-label={isWeek ? "다음 주" : "다음 달"} className={GHOST}><ChevronRight className="size-[1.15rem]" /></Link>
+          <Link href={nextHref} aria-label={isWeek ? "다음 주" : "다음 달"} className={cn(GHOST,"max-sm:w-9")}><ChevronRight className="size-[1.15rem]" /></Link>
         </div>
-        <Link href={todayHref} aria-label="오늘로" className="press inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
+        <Link href={todayHref} aria-label="오늘로" className="press inline-flex h-11 sm:h-8 items-center rounded-lg px-2 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
+        <DateJump day={selectedDay} view={view} base={base} className={GHOST} />
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 max-sm:basis-full">
           {summary && (
             <p className="mr-2 flex items-center gap-2.5 text-xs font-semibold tabular-nums text-ink-2 max-sm:hidden" aria-label={`오늘 일정 ${summary.events}개, 할 일 ${summary.tasks}개, 지연 ${summary.overdue}개`}>
               <span className="inline-flex items-center gap-1" title="오늘 일정"><CalendarDays aria-hidden="true" className="size-3.5 text-ink-3" />{summary.events}</span>
@@ -195,8 +203,9 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
             </p>
           )}
           <nav aria-label="보기 방식" className="mr-1 inline-flex rounded-lg bg-surface-2 p-0.5">
-            <Link href={monthHref} aria-label="월 보기" title="월" aria-current={!isWeek ? "page" : undefined} className={cn("grid size-8 place-items-center rounded-lg transition-colors", !isWeek ? "bg-surface text-accent" : "text-ink-3 hover:text-ink")}><CalendarDays className="size-4" /></Link>
-            <Link href={weekHref} aria-label="주 보기" title="주" aria-current={isWeek ? "page" : undefined} className={cn("grid size-8 place-items-center rounded-lg transition-colors", isWeek ? "bg-surface text-accent" : "text-ink-3 hover:text-ink")}><CalendarRange className="size-4" /></Link>
+            <Link href={monthHref} aria-label="월 보기" title="월" aria-current={view === "month" ? "page" : undefined} className={cn("grid h-11 w-9 sm:size-8 place-items-center rounded-lg transition-colors", view === "month" ? "bg-surface text-accent" : "text-ink-3 hover:text-ink")}><CalendarDays className="size-4" /></Link>
+            <Link href={weekHref} aria-label="주 보기" title="주" aria-current={isWeek ? "page" : undefined} className={cn("grid h-11 w-9 sm:size-8 place-items-center rounded-lg transition-colors", isWeek ? "bg-surface text-accent" : "text-ink-3 hover:text-ink")}><CalendarRange className="size-4" /></Link>
+            <Link href={`${base}?view=agenda&day=${selectedDay}`} aria-label="목록 보기" title="목록" aria-current={isAgenda ? "page" : undefined} className={cn("grid h-11 w-9 sm:size-8 place-items-center rounded-lg transition-colors", isAgenda ? "bg-surface text-accent" : "text-ink-3 hover:text-ink")}><List className="size-4" /></Link>
           </nav>
 
           <details ref={layerMenu} className="relative">
@@ -230,7 +239,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
           <Link href="/tasks" aria-label="할 일 목록" title="할 일 목록" className={cn(GHOST, "max-sm:hidden")}><ListChecks className="size-[1.05rem]" /></Link>
 
           <details ref={createMenu} className="relative ml-1">
-            <summary aria-label="새로 만들기" title="새로 만들기" className="press grid size-9 cursor-pointer list-none place-items-center rounded-lg bg-accent text-on-accent transition-[filter] hover:brightness-105 [&::-webkit-details-marker]:hidden">
+            <summary aria-label="새로 만들기" title="새로 만들기" className="press grid size-11 sm:size-9 cursor-pointer list-none place-items-center rounded-lg bg-accent text-on-accent transition-[filter] hover:brightness-105 [&::-webkit-details-marker]:hidden">
               <Plus className="size-[1.15rem]" strokeWidth={2.6} />
             </summary>
             <div className={MENU}>
@@ -247,7 +256,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
 
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger">{error}</p>}
 
-      <div className={cn("grid gap-4", !isWeek && "lg:grid-cols-[minmax(0,1fr)_21rem]")}>
+      {isAgenda ? <AgendaView month={month} today={today} entries={entries} toneOf={toneOf} layerLabel={layerLabel} pendingId={pendingId} onOpenEntry={open} onToggle={toggle} onCreate={create} /> : <div className={cn("grid gap-4", !isWeek && "lg:grid-cols-[minmax(0,1fr)_21rem]")}>
         <div className="min-w-0 overflow-hidden rounded-3xl bg-surface">
           {/* 큰 화면: 월 격자(768px~) / 주간 시간표(1024px~, 칸이 좁으면 겹친 일정을 읽을 수 없다) */}
           <div className={cn("hidden", isWeek ? "lg:block" : "md:block")}>
@@ -262,7 +271,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
             {isWeek ? (
               <div className="flex flex-col gap-6 p-4">
                 {weekDays(weekStart).map((day) => (
-                  <DayPanel key={day} day={day} today={today} entries={entries} toneOf={toneOf} layerLabel={layerLabel} pendingId={pendingId} onOpenEntry={open} onToggle={toggle} />
+                  <DayPanel key={day} day={day} today={today} entries={entries} toneOf={toneOf} layerLabel={layerLabel} pendingId={pendingId} onOpenEntry={open} onToggle={toggle} onCreate={create} />
                 ))}
               </div>
             ) : (
@@ -276,9 +285,9 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
         <aside className={cn("min-w-0", isWeek && "max-lg:hidden")}>
           <div className={cn("rounded-3xl bg-surface p-5", !isWeek && "lg:sticky lg:top-4")}>{panel}</div>
         </aside>
-      </div>
+      </div>}
 
-      {editor && <PlannerEditor key={editor.item?.id ?? `new-${editor.kind}-${editor.date}`} item={editor.item} kind={editor.kind} date={editor.date} linkTargets={linkTargets} onClose={closeEditor} />}
+      {editor && <PlannerEditor key={editor.item?.id ?? `new-${editor.kind}-${editor.date}`} item={editor.item} kind={editor.kind} date={editor.date} linkTargets={linkTargets} scheduledEntries={data.entries} onClose={closeEditor} />}
     </div>
   );
 }

@@ -1,11 +1,8 @@
-/** 겹친 세 면은 서로의 기록을 한곳에 모으는 브랜드 형태다. */
+/** 네 방향의 꽃잎이 가운데 기록 공간으로 모이는 모양을 모든 브랜드 화면에서 공유한다. */
 export const APP_NAME = "모아";
 export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   return <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className={className}>
-    <circle cx="15" cy="16" r="12" fill="var(--brand-1)" />
-    <circle cx="25" cy="16" r="12" fill="var(--brand-2)" fillOpacity=".9" />
-    <circle cx="20" cy="26" r="12" fill="var(--brand-3)" fillOpacity=".9" />
-    <path d="M9 21a12 12 0 0 1 22 0 12 12 0 0 1-22 0" fill="var(--brand-spark)" />
+    <path fill="var(--accent)" fillRule="evenodd" d="M20 2c6 0 9 4 9 9 5 0 9 3 9 9s-4 9-9 9c0 5-3 9-9 9s-9-4-9-9c-5 0-9-3-9-9s4-9 9-9c0-5 3-9 9-9Zm-4 14v8h8v-8h-8Z" />
   </svg>;
 }
 export function Logo({ size = 24, className }: { size?: number; className?: string }) {

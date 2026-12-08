@@ -10,6 +10,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -173,7 +174,9 @@ export const issues = pgTable("issues", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   version: integer("version").notNull().default(1),
-}, (t) => [uniqueIndex("issues_source_message_idx").on(t.sourceMessageId), index("issues_space_status_updated_idx").on(t.spaceId, t.status, t.updatedAt)]).enableRLS();
+  /** 이 이슈가 왜 필요한지 — 논리 거미줄의 결론 카드. 실행은 이슈 한 벌로만 관리한다(원칙 4). */
+  conclusionId: uuid("conclusion_id").references((): AnyPgColumn => reasonNodes.id, { onDelete: "set null" }),
+}, (t) => [uniqueIndex("issues_source_message_idx").on(t.sourceMessageId), index("issues_conclusion_idx").on(t.conclusionId), index("issues_space_status_updated_idx").on(t.spaceId, t.status, t.updatedAt)]).enableRLS();
 
 /** 이메일이 아니라 링크로 초대한다. 스터디에서 주소를 미리 받는 건 마찰이 크다. */
 export const inviteLinks = pgTable(
@@ -662,8 +665,123 @@ export const personalTimetable = pgTable("personal_timetable", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [
   index("personal_timetable_owner_idx").on(t.ownerId, t.startDate, t.endDate),
-  check("personal_timetable_weekday_check", sql`${t.weekday} between 1 and 5`),
+  check("personal_timetable_weekday_check", sql`${t.weekday} between 0 and 6`),
   check("personal_timetable_dates_check", sql`${t.startDate} <= ${t.endDate}`),
   check("personal_timetable_times_check", sql`${t.from} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.to} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.from} < ${t.to}`),
   check("personal_timetable_title_check", sql`char_length(trim(${t.title})) between 1 and 80`),
+]).enableRLS();
+
+/* ────────────────────────────────────────────────────────────
+   논리 거미줄 — 대전제·소전제를 이어 결론(필요한 기능)을 끌어낸다 (docs/REASON-WEB.md)
+   ──────────────────────────────────────────────────────────── */
+
+export type ReasonKind = "goal" | "major" | "minor" | "conclusion" | "objection";
+export type ReasonSourceKind = "note" | "issue" | "message";
+export type FeaturePriority = "low" | "normal" | "high";
+export type FeatureStatus = "draft" | "tidied";
+
+/**
+ * 거미줄의 모든 카드. 위치·크기도 여기 둔다 — 프로젝트 사람 모두가 같은 배치를 본다.
+ * 거부는 지우지 않고 시각만 남긴다. 승인이 아니라 누구나 되돌릴 수 있는 기록이다(원칙 2).
+ * 가정·근거 부족·흔들림 같은 판정은 저장하지 않고 lib/reasoning.ts에서 계산한다(원칙 3).
+ */
+export const reasonNodes = pgTable("reason_nodes", {
+  id: uuid("id").primaryKey(),
+  spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<ReasonKind>().notNull(),
+  body: text("body").notNull(),
+  x: real("x").notNull().default(0),
+  y: real("y").notNull().default(0),
+  w: real("w").notNull().default(220),
+  /** null이면 내용 높이 */
+  h: real("h"),
+  rejectedAt: timestamp("rejected_at", { withTimezone: true }),
+  rejectedBy: uuid("rejected_by").references(() => users.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** 문장 수정의 낙관적 잠금. 위치 이동은 올리지 않는다 — 끌기와 글 고치기가 서로 막지 않게. */
+  version: integer("version").notNull().default(1),
+}, t => [
+  index("reason_nodes_space_idx").on(t.spaceId, t.kind),
+  // 목표 카드는 프로젝트에 하나. 둘이 동시에 처음 열어도 두 장 생기지 않게 DB가 막는다.
+  uniqueIndex("reason_nodes_one_goal_idx").on(t.spaceId).where(sql`${t.kind} = 'goal'`),
+  check("reason_nodes_kind_check", sql`${t.kind} IN ('goal','major','minor','conclusion','objection')`),
+  check("reason_nodes_body_check", sql`char_length(trim(${t.body})) BETWEEN 1 AND 300`),
+  check("reason_nodes_size_check", sql`${t.w} BETWEEN 120 AND 900 AND (${t.h} IS NULL OR ${t.h} BETWEEN 40 AND 900)`),
+]).enableRLS();
+
+/**
+ * 삼단논법 한 번 = 한 행. 캔버스의 합류점(∴)이 곧 이 행이다.
+ * 일반 선 테이블로 두지 않은 이유: "전제 둘에 결론 하나" 모양을 데이터가 지키게 하려고.
+ * 순환(결론이 돌아 자기 전제가 되는 것)은 액션에서 저장 전에 막는다.
+ */
+export const reasonSyllogisms = pgTable("reason_syllogisms", {
+  id: uuid("id").primaryKey(),
+  spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+  majorId: uuid("major_id").notNull().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  minorId: uuid("minor_id").notNull().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  conclusionId: uuid("conclusion_id").notNull().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  uniqueIndex("reason_syllogisms_triple_idx").on(t.majorId, t.minorId, t.conclusionId),
+  index("reason_syllogisms_space_idx").on(t.spaceId),
+  check("reason_syllogisms_distinct_check", sql`${t.majorId} <> ${t.minorId} AND ${t.conclusionId} <> ${t.majorId} AND ${t.conclusionId} <> ${t.minorId}`),
+]).enableRLS();
+
+/** 반론 카드 하나는 카드 하나를 겨눈다. */
+export const reasonObjections = pgTable("reason_objections", {
+  objectionId: uuid("objection_id").primaryKey().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  targetId: uuid("target_id").notNull().references(() => reasonNodes.id, { onDelete: "cascade" }),
+}, t => [index("reason_objections_target_idx").on(t.targetId)]).enableRLS();
+
+/**
+ * 근거 출처. 대상이 종류마다 다른 테이블이라 외래키를 걸 수 없다.
+ * 연결할 때 같은 스페이스인지 액션에서 확인하고, 읽을 때 사라진 대상은 조용히 뺀다(원칙 6).
+ */
+export const reasonSources = pgTable("reason_sources", {
+  nodeId: uuid("node_id").notNull().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<ReasonSourceKind>().notNull(),
+  targetId: uuid("target_id").notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  primaryKey({ columns: [t.nodeId, t.kind, t.targetId] }),
+  check("reason_sources_kind_check", sql`${t.kind} IN ('note','issue','message')`),
+]).enableRLS();
+
+/** 결론 카드의 기능 정리 칸. 결론 하나에 한 행. */
+export const reasonFeatures = pgTable("reason_features", {
+  nodeId: uuid("node_id").primaryKey().references(() => reasonNodes.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  /** 화면 이름("S-03 노트 편집"). 화면별 보드의 칸이 된다. 빈 문자열이면 화면 없음 */
+  page: text("page").notNull().default(""),
+  priority: text("priority").$type<FeaturePriority>().notNull().default("normal"),
+  scopeIn: text("scope_in").notNull().default(""),
+  scopeOut: text("scope_out").notNull().default(""),
+  /** 노트와 같은 작성 중 / 정리됨. 정리됨이어도 계속 고친다(원칙 2). */
+  status: text("status").$type<FeatureStatus>().notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  check("reason_features_text_check", sql`char_length(trim(${t.title})) BETWEEN 1 AND 80 AND char_length(${t.page}) <= 60 AND char_length(${t.scopeIn}) <= 2000 AND char_length(${t.scopeOut}) <= 2000`),
+  check("reason_features_enum_check", sql`${t.priority} IN ('low','normal','high') AND ${t.status} IN ('draft','tidied')`),
+]).enableRLS();
+
+/**
+ * 완료 기준. 할 일이 아니라 "이렇게 되면 다 된 것" 확인 조건이다 — 실행 작업은 이슈(원칙 4).
+ * 여럿이 동시에 체크해도 서로 덮지 않게 행 단위로 둔다.
+ */
+export const reasonCriteria = pgTable("reason_criteria", {
+  id: uuid("id").primaryKey(),
+  nodeId: uuid("node_id").notNull().references(() => reasonFeatures.nodeId, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  metAt: timestamp("met_at", { withTimezone: true }),
+  metBy: uuid("met_by").references(() => users.id, { onDelete: "set null" }),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  index("reason_criteria_node_idx").on(t.nodeId, t.sortOrder),
+  check("reason_criteria_body_check", sql`char_length(trim(${t.body})) BETWEEN 1 AND 200`),
 ]).enableRLS();

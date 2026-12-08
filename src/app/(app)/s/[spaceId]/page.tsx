@@ -66,7 +66,7 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
 
   // 프로젝트의 식별 색은 아이콘에 남기고, 주요 동작과 탐색은 공통 스타일을 쓴다.
   return (
-    <div className={cn("workspace-page project-page", PROJECT_SCOPE_CLASS[color])}>
+    <div className={cn("workspace-page project-page", PROJECT_SCOPE_CLASS[color], tab === "chat" && styles.chatPage)}>
       <header className={`project-heading ${styles.heading}`}>
         <div className={styles.identity}>
           <ProjectIcon spaceId={spaceId} name={space.name} />

@@ -25,6 +25,9 @@
 .tasksView .taskRow { padding:10px 0; }
 .tasksView .taskBody button { font-size:14px; font-weight:500; }
 .tasksView .tabs { gap:14px; padding-inline:20px; }
+.tasksView .tabs { flex-wrap:wrap; column-gap:14px; row-gap:0; }
+.tasksView .tab { flex-shrink:0; white-space:nowrap; }
+.tasksView .private { padding-block:10px; }
 .tasksView .tab { font-size:12px; }
 .tasksView .taskPanel { padding:20px; }
 .tasksView .chip { display:inline-flex; align-items:center; min-height:40px; padding:8px 16px; background:var(--surface-2); border:0; border-radius:var(--radius-control); font-size:13px; }

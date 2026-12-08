@@ -1,6 +1,8 @@
 ﻿/* 문서 스크롤과 공통 치수를 유지해 모든 화면의 탐색 위치를 일정하게 한다. */
 :root { --header-height:calc(56px + var(--safe-top)); --bottom-nav-height:calc(64px + var(--safe-bottom)); }
 html { scroll-padding-top:calc(var(--header-height) + 64px); scrollbar-gutter:stable; }
+/* 대화상자에서 날짜나 입력 내용을 스크롤할 때 뒤쪽 페이지까지 움직이지 않게 한다. */
+html:has(dialog[open]) { overflow:hidden; }
 body { margin:0; min-width:280px; line-height:1.6; }
 button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
 :where(button,a,input,textarea,select,[tabindex]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
@@ -109,6 +111,8 @@ button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
   .chat-overview { display:none; }
 }
 @media(max-width:767px) {
+  .app-topbar { gap:10px; padding-inline:12px; }
+  .app-topbar > div { flex-shrink:0; }
   :root { --page-gutter:20px; }
   .workspace-page { padding:24px var(--page-gutter) 32px; gap:24px; }
   .page-heading { align-items:flex-start; flex-wrap:wrap; gap:16px; }

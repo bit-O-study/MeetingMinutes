@@ -12,7 +12,7 @@ const MONTH = /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/;
 export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   const params = await searchParams;
   const today = todayInSeoul();
-  const view = params.view === "week" ? "week" : "month";
+  const view = params.view === "week" || params.view === "agenda" ? params.view : "month";
   const dayParam = typeof params.day === "string" && isIsoDay(params.day) && MONTH.test(monthOf(params.day)) ? params.day : null;
   const monthParam = typeof params.month === "string" && MONTH.test(params.month) ? params.month : null;
 

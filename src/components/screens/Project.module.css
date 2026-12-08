@@ -13,3 +13,29 @@
 .taskFilters a { color:var(--ink-2); }
 .taskFilters :is(select,button,a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media(max-width:767px) { .heading { gap:16px; } .identity { flex-basis:100%; } }
+
+/* 대화 탭만 화면 높이를 나눠 써서 입력창과 제목 높이가 문서 스크롤을 만들지 않게 한다. */
+:global(.app-shell):has(.chatPage) { height:100dvh; min-height:0; }
+:global(.app-body):has(.chatPage),
+:global(.app-main):has(.chatPage) { min-height:0; }
+:global(.app-main):has(.chatPage) { padding-bottom:var(--bottom-nav-height); }
+.chatPage.chatPage { flex:1; min-height:0; overflow:hidden; padding-bottom:16px; }
+.chatPage > header,
+.chatPage > nav { flex-shrink:0; }
+.chatPage > nav { position:static; }
+.chatPage :global(.project-conversation) { flex:1; min-height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
+.chatPage :global(.project-conversation) > section { min-height:0; }
+.chatPage :global(.project-conversation) > section > :not(ol) { flex-shrink:0; }
+/* 기존 모바일 입력 중 높이 계산도 대체해 여러 줄 입력과 안내 문구의 실제 높이를 반영한다. */
+:global(:root) .chatPage.chatPage :global(.chat-messages.chat-messages) { flex:1; min-height:0; height:0; }
+.chatPage :global(.chat-overview) { min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
+.chatPage :global(.chat-dock) { position:static; }
+@media(max-width:767px) {
+  .chatPage.chatPage { padding-top:16px; padding-bottom:0; gap:16px; }
+  /* 긴 프로젝트명도 두 줄 안에서 읽게 해 작은 화면의 대화 공간을 확보한다. */
+  .chatPage .heading { flex-wrap:nowrap; align-items:flex-start; gap:12px; }
+  .chatPage .identity { flex-basis:0; gap:8px; }
+  .chatPage .identity h1 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:16px; }
+  .chatPage .identity > :first-child { display:none; }
+  .chatPage :global(.chat-dock) { margin-inline:calc(-1 * var(--page-gutter)); }
+}

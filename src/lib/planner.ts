@@ -4,10 +4,10 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const date = new Date(value + "T00:00:00Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value && value >= "2000-01-01" && value <= "2100-12-31";
 }, "날짜를 확인해 주세요.");
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "시간을 확인해 주세요.");
 export const plannerInput = z.object({
-  kind: z.enum(["event", "task"]), title: z.string().trim().min(1, "제목을 입력해 주세요.").max(160),
-  memo: z.string().max(4000), mode: z.enum(["range", "fixed", "none"]),
+  kind: z.enum(["event", "task"]), title: z.string().trim().min(1, "제목을 입력해 주세요.").max(160, "제목은 160자 이내로 입력해 주세요."),
+  memo: z.string().max(4000, "메모는 4,000자 이내로 입력해 주세요."), mode: z.enum(["range", "fixed", "none"]),
   startDate: day.nullable(), endDate: day.nullable(), date: day.nullable(),
   from: time.nullable(), to: time.nullable(), allDay: z.boolean(),
   /** 할 일이 딸린 개인 일정 / 스페이스 모임. 둘 중 하나만, 할 일에만 둔다. */
@@ -47,6 +47,10 @@ export function plannerFields(input: PlannerInput) {
 }
 export function occursOn(item: PlannerInput, date: string) {
   return item.mode === "fixed" ? item.date === date : item.mode === "range" && Boolean(item.endDate && date >= (item.startDate || item.endDate) && date <= item.endDate);
+}
+/** 응답 유실 뒤 재시도는 같은 내용일 때만 성공으로 처리한다. 수정된 초안을 예전 내용으로 저장했다고 알리지 않는다. */
+export function samePlannerFields(a: PlannerInput, b: PlannerInput) {
+  return JSON.stringify(plannerFields(a)) === JSON.stringify(plannerFields(b));
 }
 export function plannerOverdue(item: PlannerItem, today: string, now = Date.now()) {
   if (item.kind !== "task" || item.done || item.mode === "none") return false;

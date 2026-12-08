@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plannerInput, plannerFields, occursOn, plannerOverdue, monthWindow, type PlannerInput } from "./planner";
+import { plannerInput, plannerFields, samePlannerFields, occursOn, plannerOverdue, monthWindow, type PlannerInput } from "./planner";
 const base: PlannerInput = { kind: "task", title: "계획", memo: "", mode: "range", startDate: null, endDate: "2026-10-26", date: null, from: null, to: null, allDay: false };
+test("중복 등록 재시도는 저장되는 내용이 같을 때만 같은 요청이다", () => {
+  assert.equal(samePlannerFields(base, {...base, date:"2026-12-01", from:"10:00", linkedItemId:null}), true);
+  assert.equal(samePlannerFields(base, {...base, title:"바꾼 제목"}), false);
+  assert.equal(samePlannerFields(base, {...base, endDate:"2026-10-27"}), false);
+  const timed={...base,mode:"fixed" as const,date:"2026-10-26",from:"10:00",to:"11:00"};
+  assert.equal(samePlannerFields(timed,{...timed,from:"09:00"}),false);
+});
 test("기간: 마감일만 지정, 역전과 실제 없는 날짜 거부", () => {
   assert.ok(plannerInput.safeParse(base).success);
   assert.equal(plannerInput.safeParse({ ...base, startDate: "2026-10-27" }).success, false);

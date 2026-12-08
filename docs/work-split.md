@@ -152,6 +152,18 @@ getRevisionContent(noteId, revisionId)
 restoreRevision(noteId, revisionId)
 ```
 
+### 논리 거미줄 — `@/lib/actions/reasoning` (docs/REASON-WEB.md)
+
+```ts
+getReasonWeb(spaceId) → ReasonWebData        // 처음 열면 목표 카드를 만든다
+addReasonCards({ spaceId, nodes, syllogism?, objection? })
+linkSyllogism / removeSyllogism / updateReasonBody / moveReasonNodes
+setReasonRejected / deleteReasonNode / saveReasonFeature
+addReasonCriterion / updateReasonCriterion / deleteReasonCriterion
+linkReasonSource / unlinkReasonSource / listReasonSourceCandidates
+issueFromConclusion({ spaceId, id }) → { issueId }   // issues.conclusionId로 결론을 가리킨다
+```
+
 **초대·삭제처럼 소유자 전용 동작은 실패 시 404로 착지한다.** 버튼을 보여 줄지 말지는
 `requireSpaceMember`가 돌려주는 `role`로 판단한다.
 
@@ -183,6 +195,29 @@ TEMPLATES · TEMPLATE_ORDER · defaultTemplateFor(spaceKind) · buildTemplateDoc
 ---
 
 ## 4. 요청 큐
+
+### 2026-12-08 운영 배포 · APK 자료실 등록 요청
+
+- 사용자가 로컬 작업의 운영 배포와 APK 재빌드 후 어드민 자료실 등록을 명시적으로 요청했다. 앞선 로컬 전용·커밋/푸시 금지 조건은 이번 배포에 한해 해제한다. 기존 검증된 변경과 채팅 높이 수정을 main에 반영하고 Windows 배포 워크플로의 웹 활성화 → 기존 서명키 APK 빌드/등록 경로를 사용한다.
+- 배포 전 운영 DB의 `personal_timetable_weekday_check`가 0~6으로 확장된 상태를 확인했다. 관련 없는 미추적 디자인 프리뷰는 배포 커밋에 포함하지 않는다.
+
+### 2026-12-08 모아 브랜드 통일 · 격자 시간표
+
+- 사용자 요청에 따라 요일별 목록을 요일·시간 격자로 교체한다. 빈 칸 클릭/터치, 마우스 범위 드래그, 키보드 위아래 이동 후 Enter로 시간대를 채우고 기존 액션으로 저장한다. 블록 편집·다른 요일 복사·기간별 반복·주 이동·주말 표시·전체 등록 목록을 제공한다. 이름이 같은 수업은 같은 토큰 색을 쓴다.
+- 실제 해당 주에 발생하는 기록만 격자에 표시하고 이른 시간·심야까지 자동 확장한다. 다른 학기의 수업이 같은 칸에 겹치지 않는다. 주말을 표시하는 작은 화면은 격자 안에서 가로 스크롤하며 문서 전체가 넘치지 않는다. 편집창의 적용·취소 버튼은 고정한다. 기존 저장·권한·시간 겹침 검사와 DB 레코드를 유지한다. 이번 변경의 DB 마이그레이션은 없다.
+- `imagegen`으로 제작한 `public/images/moa-week-v1.webp`, `moa-notes-v1.webp`를 홈·프로젝트 커버·로그인에 연결했다(합계 약 67KB). 네 꽃잎 SVG 로고를 셸·공유·파비콘에 통일하고 `BrandLoading`을 페이지/탐색 로딩에 사용한다. 동작 줄이기 설정에서는 로딩 애니메이션을 멈춘다. Android 적응형 아이콘도 같은 모양으로 변경했다.
+- 검증: 단위 테스트 189개, 타입 검사, 변경 파일 ESLint, 웹 production build 통과. `scripts/verify-timetable-grid.mts`에서 실제 DB 클릭/드래그 등록·복사·겹침 거절·주말·키보드·새로고침 유지와 1440/768/390/320px·다크 모드 검증을 통과했다. 320px 편집창 적용 버튼의 화면 내 위치도 좌표로 확인했다. 스크린샷은 `.data/timetable-grid/`. 임시 사용자와 종속 데이터는 종료 시 정리한다. Android XML은 파싱했으나 로컬 Java 미설정으로 Gradle 리소스 빌드는 실행하지 못했다.
+- 기존 `codex/planner-polish-20261206` 브랜치에서 이어 작업한다. 커밋·푸시·배포하지 않는다. 기존 미추적 디자인 프리뷰 파일들은 수정하지 않는다.
+
+### 2026-12-06 일정 관리 앱 전체 점검·개선
+
+- 사용자 직접 요청으로 화면 전체와 필요한 데이터 계층·DB까지 Codex 작업 범위를 확장한다. `codex/planner-polish-20261206`에서 작업하고 커밋·푸시·배포는 하지 않는다. 기존 미추적 `docs/design-preview/`는 보존한다.
+- 진행 방식: 현황 확인 → 재현 → 우선순위 → 수정 → 검증. 전체 화면 점검 후 일정 등록·수정·완료와 모바일 흐름을 먼저 개선한다.
+- 구현 완료: 달력 목록 보기와 검색, 날짜 바로 이동, 월/주 선택 날짜 유지, 선택한 날짜에 추가, 저장소 차단 시 필터 유지, 주말 반복 시간표, 자동 저장 피드백·중복 요청 보호, 시간 겹침 안내, 모바일 입력창·상단바·대화 높이.
+- DB: `0017_clever_jetstream.sql`은 시간표 요일 제약만 1~5에서 0~6으로 확장한다. 연결 DB에 트랜잭션으로 적용하고 마이그레이션 이력을 기록했다. 기존 시간표 행 수 변화 없음. 스키마 전체 밀어넣기나 기존 기록 재작성은 하지 않았다.
+- 전체 화면 1차 검증: 로컬 운영 빌드에서 33개 경로와 다크·입력 상태 등 146개 조합. 임시 사용자·프로젝트로 점검하고 정리했다. 자료실은 별도 통합 로그인 화면까지 확인했으며, 외부 자료실 로그인 이후는 검증 범위에 포함하지 않는다.
+- 최종 검증: production build·타입 검사·변경 파일 ESLint 통과, 단위 테스트 187개 통과. 전체 화면 146개 조합 재검증에서 가로 넘침·브라우저 오류 없음. `scripts/verify-planner-polish.mts`로 실제 DB 등록·자동 저장 중 연속 입력·한글 조합·완료 유지·삭제·주말 반복·취소 보호·날짜 이동·목록 검색·저장소 차단·4개 화면 크기 대화 높이를 검증했다. 임시 검증 데이터는 모두 정리했다. 스크린샷은 `.data/ui-audit/`, `.data/planner-polish/`에 둔다.
+- 범위 한계: 외부 자료실 인증 이후, 실제 여러 사용자의 공동 편집·모바일 가상 키보드는 이번 검증에 포함하지 않았다. 로컬 브랜치의 변경이며 커밋·푸시·앱 배포는 하지 않았다.
 
 ### 2026-11-24 — 대화 삭제 및 이슈 소음 억제
 
@@ -223,7 +258,21 @@ Codex가 필요한데 없는 것을 여기 적는다. Claude가 구현하고 체
 
 ---
 
+### 2026-12-08 — 프로젝트 화면에 「기획」 진입점 (Claude → Codex)
+
+- **TODO(CODEX):** `src/app/(app)/s/[spaceId]/page.tsx` 헤더나 탭 줄에 `/s/[spaceId]/web`(기획 거미줄)로 가는 링크를 하나 둔다. 탭으로 넣지 않는 이유: 캔버스가 화면 전체 높이를 써야 해서 별도 경로로 만들었다. 지금은 사이드바 링크만 있다.
+- 이슈 상세에 `issue.conclusionId`가 있으면 「왜 이 이슈? → 거미줄에서 보기」 링크를 둘 수 있다(선택).
+
+---
+
 ## 5. 변경 로그
+
+### 2026-12-08 — 논리 거미줄(기획 캔버스) 1차 · Claude
+
+- 사용자 요청: 프로젝트마다 삼단논법(대전제 + 소전제 → 결론)으로 필요한 기능을 거미줄처럼 이어 생각하고, 나온 기능을 눌러 정리하는 피그마식 캔버스. 설계는 `docs/REASON-WEB.md`.
+- 스키마: `reason_nodes` · `reason_syllogisms` · `reason_objections` · `reason_sources` · `reason_features` · `reason_criteria` 추가, `issues.conclusion_id`(nullable) 추가. 마이그레이션 `drizzle/0018_reason_web.sql`.
+- 마이그레이션 번호: Codex의 `0017_clever_jetstream` 다음인 0018로 맞췄다. 운영 DB에는 2026-12-08 이미 적용됨(작업 PC의 DB 접속이 운영 터널이라 개발 중 `db:migrate`로 적용됐다. 추가만 하는 변경이라 기존 화면에 영향 없음).
+- 화면: `/s/[spaceId]/web`(Claude 소유), 사이드바 프로젝트 하위에 「기획 거미줄」 링크. 개발 미리보기 `/dev/reason`.
 
 ### 2026-12-04 — 승인한 웹·모바일 시안 실제 적용
 
