@@ -19,6 +19,8 @@ src/lib/utils.ts                          공용 유틸
 src/components/editor/**                  에디터 · 할 일 패널 · 연결 상태
 src/components/ui/**                      공용 프리미티브
 src/components/shell/**                   셸
+src/components/reasoning/**              논리 거미줄 캔버스
+src/app/(app)/s/[spaceId]/web/**         기획 거미줄 화면
 src/app/(app)/layout.tsx  error.tsx       셸 · 예외
 src/app/(app)/s/[spaceId]/n/[noteId]/**   S-03 노트 편집
 src/app/p/[token]/**                      S-09 공유 열람
