@@ -61,7 +61,7 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
     tab === "chat" ? listProjectMessages(spaceId, Number(query.page ?? 1)) : null,
   ]);
   const kindLabels = { study: "스터디", handover: "인수인계", general: "일반" };
-  const tabs = [{ value: "chat", label: "대화" }, { value: "notes", label: "노트" }, { value: "tasks", label: "할 일" }, { value: "meetings", label: "일정" }, { value: "issues", label: "이슈" }, { value: "web", label: "기획" }, { value: "members", label: role === "owner" ? "멤버·설정" : "멤버" }];
+  const tabs = [{ value: "chat", label: "대화" }, { value: "notes", label: "노트" }, { value: "web", label: "기획" }, { value: "tasks", label: "할 일" }, { value: "meetings", label: "일정" }, { value: "issues", label: "이슈" }, { value: "members", label: role === "owner" ? "멤버·설정" : "멤버" }];
   const color = projectColor(spaceId);
 
   // 프로젝트의 식별 색은 아이콘에 남기고, 주요 동작과 탐색은 공통 스타일을 쓴다.
@@ -84,7 +84,8 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
       </header>
 
       <nav aria-label="프로젝트 메뉴" className="section-tabs">
-        {/* 「기획」만 별도 경로(/web)다. 캔버스가 화면 전체 높이를 써야 해서 탭 안에 넣지 않았다. */}
+        {/* 「기획」만 별도 경로(/web)다. 캔버스가 화면 전체 높이를 써야 해서 탭 안에 넣지 않았다.
+            작은 화면에서는 탭 줄이 가로로 넘쳐 뒤쪽 탭이 안 보이므로 「기획」을 앞쪽(세 번째)에 둔다. */}
         {tabs.map((item) => (
           <Link key={item.value} href={item.value === "web" ? "/s/" + spaceId + "/web" : "/s/" + spaceId + "?tab=" + item.value}
             aria-current={tab === item.value ? "page" : undefined}

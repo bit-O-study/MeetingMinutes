@@ -35,6 +35,8 @@ type Mode =
   | { kind: "pinch"; d: number; z: number }
   | null;
 
+// 작은 화면에서는 패널이 캔버스 위에 덮이는 아래 시트가 된다(ReasonWeb.module.css와 같은 기준).
+const narrow = () => typeof matchMedia !== "undefined" && matchMedia("(max-width: 600px)").matches;
 const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clampW = (w: number) => Math.min(900, Math.max(120, w));
 const clampH = (h: number | null) => (h == null ? null : Math.min(900, Math.max(40, h)));
@@ -51,10 +53,16 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
   const [cvSize, setCvSize] = useState({ w: 0, h: 0 });
+  // 아래 시트가 가리는 캔버스 높이. 맞춤·가운데 정렬은 보이는 부분만 기준으로 한다.
+  const [sheetH, setSheetH] = useState(0);
+  const sideRef = useRef<HTMLElement>(null);
+  const shownSel = useRef<string | null>(null);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ id: string; field: "body" | "title" } | null>(null);
   const [full, setFull] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  // 작은 화면에서 기능 보드는 아래 시트로 따로 연다. 캔버스 밑에 깔면 캔버스가 반쯤 가려진다.
+  const [boardOpen, setBoardOpen] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
   const [saving, setSaving] = useState<"saved" | "saving" | "error">("saved");
   const [dragging, setDragging] = useState<"pan" | "node" | null>(null);
@@ -181,8 +189,13 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
   useEffect(() => {
     const cv = cvRef.current;
     if (!cv) return;
-    const ro = new ResizeObserver(() => { setCvSize({ w: cv.clientWidth, h: cv.clientHeight }); if (barRef.current) setBarH(barRef.current.offsetTop + barRef.current.offsetHeight); });
+    const ro = new ResizeObserver(() => {
+      setCvSize({ w: cv.clientWidth, h: cv.clientHeight });
+      if (barRef.current) setBarH(barRef.current.offsetTop + barRef.current.offsetHeight);
+      setSheetH(narrow() && sideRef.current ? sideRef.current.offsetHeight : 0);
+    });
     ro.observe(cv);
+    if (sideRef.current) ro.observe(sideRef.current);
     return () => ro.disconnect();
   }, []);
 
@@ -205,10 +218,10 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
     return x0 > x1 ? [0, 0, 1, 1] : [x0, y0, x1, y1];
   }, [st.nodes, box]);
   const fitView = useCallback((): View => {
-    const [x0, y0, x1, y1] = bounds(), W = cvSize.w, H = cvSize.h, pad = 48, top = barH + 8;
+    const [x0, y0, x1, y1] = bounds(), W = cvSize.w, H = cvSize.h - sheetH, pad = sheetH ? 16 : 48, top = barH + 8;
     const z = Math.max(0.2, Math.min(1.1, (W - pad * 2) / (x1 - x0), (H - pad - top) / (y1 - y0)));
     return { z, x: (W - (x1 - x0) * z) / 2 - x0 * z, y: top + (H - top - pad - (y1 - y0) * z) / 2 - y0 * z };
-  }, [bounds, cvSize, barH]);
+  }, [bounds, cvSize, barH, sheetH]);
   const fit = useCallback(() => animTo(fitView()), [animTo, fitView]);
   const zoomAt = useCallback((px: number, py: number, f: number) => {
     setView((v) => { const z = Math.max(0.2, Math.min(2.5, v.z * f)); return { z, x: px - (px - v.x) * (z / v.z), y: py - (py - v.y) * (z / v.z) }; });
@@ -216,18 +229,28 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
   const centerOn = useCallback((id: string) => {
     if (!st.nodes[id]) return;
     const b = box(id), z = Math.max(viewRef.current.z, 0.7);
-    animTo({ z, x: cvSize.w / 2 - (b.x + b.w / 2) * z, y: cvSize.h / 2 - (b.y + b.h / 2) * z });
-  }, [st.nodes, box, animTo, cvSize]);
+    animTo({ z, x: cvSize.w / 2 - (b.x + b.w / 2) * z, y: (barH + cvSize.h - sheetH) / 2 - (b.y + b.h / 2) * z });
+  }, [st.nodes, box, animTo, cvSize, barH, sheetH]);
   // 처음 한 번: 카드 크기를 다 잰 뒤 전체가 보이게 맞춘다. 휴대폰에서는 너무 작아지므로 목표에 맞춘다.
   useEffect(() => {
     if (fitted.current || !cvSize.w || Object.keys(sizes).length < Object.keys(st.nodes).length) return;
     fitted.current = true;
     let next: View;
-    if (cvSize.w < 600 && goalId) { const b = box(goalId), z = 0.8; next = { z, x: cvSize.w / 2 - (b.x + b.w / 2) * z, y: cvSize.h / 2 - (b.y + b.h / 2) * z }; }
-    else next = fitView();
+    next = fitView();
+    if (cvSize.w < 600 && goalId && next.z < 0.5) { const b = box(goalId), z = 0.6; next = { z, x: cvSize.w / 2 - (b.x + b.w / 2) * z, y: (barH + cvSize.h - sheetH) / 2 - (b.y + b.h / 2) * z }; }
     // 다음 프레임에 맞춘다 — 측정이 끝난 렌더 안에서 곧바로 다시 렌더하지 않게.
     requestAnimationFrame(() => setView(next));
-  }, [cvSize, sizes, st.nodes, fitView, goalId, box]);
+  }, [cvSize, sizes, st.nodes, fitView, goalId, box, barH, sheetH]);
+  // 작은 화면에서 카드를 고르면 시트가 화면의 60%까지 올라온다. 고른 카드가 시트에 가려지면
+  // 보이는 위쪽으로 한 번만 옮긴다(고를 때마다 한 번 — 끄는 중에 화면이 따라 움직이지 않게).
+  useEffect(() => {
+    if (!sel) { shownSel.current = null; return; }
+    if (shownSel.current === sel || !narrow() || !st.nodes[sel]) return;
+    shownSel.current = sel;
+    const b = box(sel), v = viewRef.current, limit = cvSize.h * 0.4 - 8;
+    const top = b.y * v.z + v.y, bottom = (b.y + b.h) * v.z + v.y;
+    if (bottom > limit || top < barH) animTo({ ...v, y: v.y + ((barH + limit) / 2 - (top + bottom) / 2) });
+  }, [sel, st.nodes, box, cvSize, barH, animTo]);
 
   /* ── 위치 기록(되돌리기는 배치에만) ─────────────────────── */
   const snapshot = useCallback((ids: string[]): Move[] => ids.filter((id) => stRef.current.nodes[id]).map((id) => {
@@ -613,6 +636,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
   };
 
   const counts = { all: Object.keys(st.nodes).length };
+  const hasFeatures = Object.values(st.nodes).some((n) => n.feature);
   const hint = linkMode ? "전제로 쓸 카드를 누르세요 · Esc로 취소" : "빈 곳 끌기 이동 · Ctrl+휠 확대 · 더블클릭 편집 · Shift+클릭 두 전제 · ? 단축키";
 
   return (
@@ -620,7 +644,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
       <header className={s.head}>
         <Link href={`/s/${spaceId}`} className={s.back}>← {spaceName}</Link>
         <h1>논리 거미줄</h1>
-        <span className={s.tiny}>카드 {counts.all} · 삼단논법 {st.syllogisms.length}</span>
+        <span className={cn(s.tiny, s.mobileHide)}>카드 {counts.all} · 삼단논법 {st.syllogisms.length}</span>
         <span className={s.status} data-state={saving} role="status">{saving === "saving" ? "저장 중…" : saving === "error" ? "저장 실패 · 다시 불러왔어요" : "자동 저장됨"}</span>
       </header>
 
@@ -640,9 +664,9 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
 
           <div ref={barRef} className={cn(s.ov, s.bar)}>
             <div className={s.grp}>
-              <button type="button" aria-label="축소" onClick={() => zoomAt(cvSize.w / 2, cvSize.h / 2, 0.8)}>−</button>
+              <button type="button" className={s.mobileHide} aria-label="축소" onClick={() => zoomAt(cvSize.w / 2, cvSize.h / 2, 0.8)}>−</button>
               <span>{Math.round(view.z * 100)}%</span>
-              <button type="button" aria-label="확대" onClick={() => zoomAt(cvSize.w / 2, cvSize.h / 2, 1.25)}>+</button>
+              <button type="button" className={s.mobileHide} aria-label="확대" onClick={() => zoomAt(cvSize.w / 2, cvSize.h / 2, 1.25)}>+</button>
               <button type="button" title="전체 보기 (Shift+1)" onClick={fit}>맞춤</button>
             </div>
             <div className={s.grp}>
@@ -651,7 +675,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
               <button type="button" onClick={() => addPremise("minor")}>+ 소전제</button>
               <button type="button" className={s.mobileHide} title="깊이에 따라 동심원으로 다시 놓기" onClick={tidy}>정돈</button>
             </div>
-            <div className={s.grp}>
+            <div className={cn(s.grp, s.mobileHide)}>
               <button type="button" aria-label="배치 되돌리기" title="배치 되돌리기 (Ctrl+Z)" disabled={!hist.past} onClick={undo}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3 2 6l3 3" /><path d="M2 6h7.5a4 4 0 0 1 0 8H7" /></svg>
               </button>
@@ -667,6 +691,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
                   if (e.key === "Escape") { setQuery(""); cvRef.current?.focus(); }
                 }} />
               <button type="button" className={s.mobileHide} aria-label="단축키" aria-expanded={keysOpen} onClick={() => setKeysOpen((v) => !v)}>?</button>
+              {hasFeatures && <button type="button" className={s.mobileOnly} aria-pressed={boardOpen} onClick={() => setBoardOpen((v) => !v)}>기능 보드</button>}
               <button type="button" aria-pressed={full} onClick={() => setFull((v) => !v)}>{full ? "나가기" : "전체 화면"}</button>
             </div>
           </div>
@@ -712,14 +737,18 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
           </div>
         </div>
         <Divider />
-        <aside className={s.side} aria-live="polite">
+        {/* 작은 화면에서는 아래에서 올라오는 시트다. 카드를 고르면 더 높이 펼친다. */}
+        <aside ref={sideRef} className={s.side} aria-live="polite" data-open={!!sel || multi.length > 0}>
+          <span className={s.handle} aria-hidden="true" />
           <ReasonPanel api={api} />
         </aside>
       </div>
 
+      <div className={cn(s.boardWrap, boardOpen && s.boardOpen)}>
       <FeatureBoard state={st} flags={flags} sel={sel}
-        onPick={(id) => api.go(id)}
+        onPick={(id) => { api.go(id); setBoardOpen(false); }}
         onMovePage={(id, page) => { api.setFeature(id, { page }, 0); say(`“${nodeTitle(st.nodes[id])}”을(를) ${page || "화면 없음"}으로 옮겼어요`); }} />
+      </div>
     </div>
   );
 }
