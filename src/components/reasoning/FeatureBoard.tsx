@@ -30,7 +30,7 @@ export function FeatureBoard({ state, flags, sel, onPick, onMovePage }: {
     <section className={s.board} aria-label="화면별 기능">
       <div className={s.bh}>
         <h2>화면별 기능</h2>
-        <span>기능 카드를 끌어 화면 칸에 놓으세요 · 새 화면은 오른쪽 패널의 「화면」에 이름을 적으면 생겨요</span>
+        <span>기능 카드를 끌어 화면 칸에 놓으세요 · 새 화면은 카드 정리 패널의 「화면」에 이름을 적으면 생겨요</span>
       </div>
       <div className={s.cols}>
         {cols.map((page) => {
