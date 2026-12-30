@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 웹과 같은 모아 꽃잎 기호를 적응형 아이콘의 안전 영역 안에 배치한다. -->
+<!-- 웹 로고(src/components/ui/Logo.tsx)와 같은 한글 '모아'. 원형으로 잘려도 글자가 남도록 안전 영역(지름 66dp) 안에 둔다. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="1.6" android:scaleY="1.6" android:translateX="22" android:translateY="22">
-        <path android:fillColor="@color/moa_accent" android:fillType="evenOdd"
-            android:pathData="M20,2c6,0 9,4 9,9c5,0 9,3 9,9s-4,9 -9,9c0,5 -3,9 -9,9s-9,-4 -9,-9c-5,0 -9,-3 -9,-9s4,-9 9,-9c0,-5 3,-9 9,-9zM16,16v8h8v-8z" />
+    <group android:scaleX="0.34" android:scaleY="0.34" android:translateX="19.49" android:translateY="21.87">
+        <path android:strokeColor="@color/moa_logo_mo" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M36,52H66A9,9 0,0 1,75 61V91A9,9 0,0 1,66 100H36A9,9 0,0 1,27 91V61A9,9 0,0 1,36 52Z M51,100V135 M27,141H112Q126,141 130,130" />
+        <path android:strokeColor="@color/moa_logo_a" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M96,86A19,19 0,1 1,134 86A19,19 0,1 1,96 86Z M157,48V141 M157,92H176" />
     </group>
 </vector>

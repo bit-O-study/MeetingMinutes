@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="moa_accent">#6D52B7</color>
-    <color name="moa_ground">#F9F8F6</color>
+    <color name="moa_logo_ground">#BFE3F7</color>
+    <color name="moa_logo_mo">#14305C</color>
+    <color name="moa_logo_a">#FF6B4A</color>
 </resources>
