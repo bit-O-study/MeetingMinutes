@@ -52,6 +52,8 @@ export async function createMeeting(input: unknown): Promise<MeetingResult> {
   const { userId } = await requireSpaceMember(data.spaceId);
   if (data.windowEnd < todayInSeoul()) return { ok: false, message: "이미 지난 날짜로는 후보를 만들 수 없어요." };
 
+  if (data.respondBy && new Date(data.respondBy).getTime() <= Date.now()) return { ok: false, message: "응답 마감은 지금보다 뒤로 정해 주세요." };
+
   const [open] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(meetings)
@@ -132,6 +134,7 @@ export async function confirmMeeting(input: unknown): Promise<MeetingResult> {
   if (start < meeting.windowStart || start > lastStartDay(meeting.windowEnd, meeting.spanDays)) {
     return { ok: false, message: "후보 기간 안에서 시작 날짜를 골라 주세요." };
   }
+  if (meeting.spanDays > 1 && (from || to)) return { ok: false, message: "여러 날 약속은 종일로만 확정할 수 있어요." };
   const end = confirmedEnd(start, meeting.spanDays);
 
   // 공지에 넣을 "못 오는 사람": 확정 구간 기준으로 계산한다.

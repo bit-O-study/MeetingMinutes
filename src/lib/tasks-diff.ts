@@ -105,6 +105,15 @@ export class InvalidTaskSyncError extends Error {
 }
 
 /**
+ * 긴 문구는 잘라서 받는다. 예전에는 항목 하나가 2,000자를 넘으면 전체를 거부해서
+ * 그 노트의 다른 할 일까지 모두 저장되지 않았다. 본문에는 원래 글이 그대로 남는다.
+ * 이모지 중간에서 잘리면 DB에 깨진 글자가 들어가 매번 다르다고 판단하므로 반쪽은 버린다.
+ */
+function clipBody(body: string): string {
+  return body.trim().slice(0, MAX_BODY).replace(/[\uD800-\uDBFF]$/, "");
+}
+
+/**
  * 서버 액션이 받은 체크박스 목록을 검증한다. 네트워크 경계라 타입을 믿을 수 없다.
  *
  * zod 스키마(action-input.ts)가 생기기 전까지 쓰는 수동 검증이다. 이 파일은 클라이언트도
@@ -123,11 +132,11 @@ export function parseDocTaskList(value: unknown, field = "items"): DocTaskInput[
     if (typeof blockId !== "string" || blockId.length === 0 || blockId.length > MAX_BLOCK_ID) {
       throw new InvalidTaskSyncError("blockId가 올바르지 않습니다.");
     }
-    if (typeof body !== "string" || body.length > MAX_BODY) throw new InvalidTaskSyncError("문구가 올바르지 않습니다.");
+    if (typeof body !== "string") throw new InvalidTaskSyncError("문구가 올바르지 않습니다.");
     if (typeof checked !== "boolean") throw new InvalidTaskSyncError("체크 상태가 올바르지 않습니다.");
     if (seen.has(blockId)) continue;
     seen.add(blockId);
-    out.push({ blockId, body: body.trim(), checked });
+    out.push({ blockId, body: clipBody(body), checked });
   }
   return out;
 }

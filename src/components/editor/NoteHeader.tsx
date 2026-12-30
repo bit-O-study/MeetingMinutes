@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 
-import { renameNote, setNoteStatus, trashNote } from "@/lib/actions/notes";
+import { readNoteHeading, renameNote, setNoteStatus, trashNote } from "@/lib/actions/notes";
 import { NoteStatusBadge } from "@/components/ui/Badge";
 import { FavoriteButton } from "./FavoriteButton";
 import type { NoteStatus } from "@/lib/db/schema";
@@ -37,6 +37,26 @@ export function NoteHeader({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDetailsElement>(null);
+
+  /** 함께 쓰는 사람이 바꾼 제목·상태를 이 창으로 돌아왔을 때 따라잡는다. 고치는 중이면 건드리지 않는다. */
+  const busy = useRef(false);
+  useEffect(() => { busy.current = editing || pending; }, [editing, pending]);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || busy.current) return;
+      void readNoteHeading(noteId).then((next) => {
+        if (busy.current) return;
+        setTitle(next.title);
+        setStatus(next.status);
+      }, () => { /* 못 읽으면 보던 값을 그대로 둔다. */ });
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [noteId]);
 
   /**
    * 화면을 먼저 바꾸고 저장한다. 실패하면 되돌리고 알린다 —

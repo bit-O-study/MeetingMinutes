@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SPACE_NAME_MAX } from "./limits";
 
 /**
  * 서버 액션이 받는 값의 스키마.
@@ -149,7 +150,7 @@ export const linkExpiryInput = z.object({
 });
 
 export const spaceKindInput = z.enum(["study", "handover", "general"]);
-export const spaceNameInput = z.string().trim().min(1, "이름을 입력하세요.").max(80);
+export const spaceNameInput = z.string().trim().min(1, "이름을 입력하세요.").max(SPACE_NAME_MAX);
 
 export const createSpaceInput = z.object({
   name: spaceNameInput,

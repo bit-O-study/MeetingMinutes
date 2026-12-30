@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { issues } from "@/lib/db/schema";
 import { resolveRawIssue, saveIssue } from "@/lib/actions/issues";
@@ -19,7 +19,15 @@ const input = formStyles.input;
 
 function IssueForm({ spaceId, members, issue }: { spaceId: string; members: Member[]; issue?: Issue }) {
   const [state, action, pending] = useActionState(saveIssue, { ok: false, message: "" });
-  return <form action={action} className="space-y-3">
+  const formRef = useRef<HTMLFormElement>(null);
+  // 새 이슈를 등록한 뒤에만 비운다. 실패하면 적던 글이 그대로 남아야 한다.
+  useEffect(() => { if (state.ok && !issue) formRef.current?.reset(); }, [state, issue]);
+  // action 속성으로만 넘기면 React가 실패해도 입력을 비워서 직접 보낸다.
+  return <form ref={formRef} action={action} onSubmit={event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  }} className="space-y-3">
     <input type="hidden" name="spaceId" value={spaceId} />
     {issue && <><input type="hidden" name="id" value={issue.id} /><input type="hidden" name="version" value={issue.version} /></>}
     <label className="block space-y-1 text-sm"><span>제목</span><input name="title" required maxLength={200} defaultValue={issue?.title} className={input} /></label>

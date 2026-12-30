@@ -10,7 +10,7 @@ import { auth } from "@/lib/auth";
 
 export default async function JoinPage({ params, searchParams }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ login?: string | string[] }>;
+  searchParams: Promise<{ login?: string | string[]; error?: string | string[] }>;
 }) {
   const { token } = await params;
   // 참여 전에는 미리보기 액션만 사용해 노트 정보가 조회되지 않도록 한다.
@@ -29,7 +29,8 @@ export default async function JoinPage({ params, searchParams }: {
     if (!await peekInvite(token)) redirect(returnTo);
     const current = await auth();
     if (!current?.user?.id) redirect(`${returnTo}?login=required`);
-    await joinByInviteToken(token);
+    const result = await joinByInviteToken(token);
+    if (result.error) redirect(`${returnTo}?error=${result.error}`);
   }
 
   return <main className={styles.invite}>
@@ -47,6 +48,7 @@ export default async function JoinPage({ params, searchParams }: {
       </section>
       <p className="text-sm leading-relaxed text-ink-2">참여하면 이 프로젝트의 모든 노트와 할 일을 함께 읽고 편집할 수 있습니다.</p>
       {query.login === "required" && !session?.user?.id && <p role="alert" className="text-sm text-warn">먼저 로그인한 뒤 참여해 주세요.</p>}
+      {query.error === "removed" && <p role="alert" className="text-sm text-warn">이 초대 링크로는 다시 참여할 수 없습니다. 프로젝트 소유자에게 새 초대 링크를 요청해 주세요.</p>}
       {session?.user?.id ? <form action={join} className="space-y-3">
         <p className="text-xs leading-relaxed text-ink-2">{session.user.name ?? "현재 계정"}님으로 참여합니다. 이미 멤버라면 프로젝트로 이동합니다.</p>
         <ActionSubmit wide>프로젝트 참여하기</ActionSubmit>

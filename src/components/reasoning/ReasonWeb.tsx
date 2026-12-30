@@ -42,9 +42,16 @@ const clampW = (w: number) => Math.min(900, Math.max(120, w));
 const clampH = (h: number | null) => (h == null ? null : Math.min(900, Math.max(40, h)));
 
 export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; spaceName: string; initial: ReasonWebData }) {
-  const [st, setSt] = useState<State>(() => toState(initial));
+  const [st, renderState] = useState<State>(() => toState(initial));
+  /**
+   * 저장과 편집은 항상 stRef(지금 값)를 읽는다. 화면이 다시 그려진 뒤에야 갱신하면
+   * 방금 받은 버전을 모른 채 다음 저장을 보내 자기 자신과 충돌하고, 다시 불러오면서 새 글이 사라졌다.
+   */
   const stRef = useRef(st);
-  useEffect(() => { stRef.current = st; }, [st]);
+  const setSt = useCallback((next: State | ((prev: State) => State)) => {
+    stRef.current = typeof next === "function" ? next(stRef.current) : next;
+    renderState(stRef.current);
+  }, []);
   const [sizes, setSizes] = useState<Record<string, { w: number; h: number }>>({});
   const [sel, setSel] = useState<string | null>(null);
   const [multi, setMulti] = useState<string[]>([]);
@@ -87,7 +94,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
   const inflight = useRef(0);
   const reload = useCallback(async () => {
     try { const d = await getReasonWeb(spaceId); setSt(toState(d)); } catch { /* 다음 저장에서 다시 맞춘다 */ }
-  }, [spaceId]);
+  }, [spaceId, setSt]);
   /** 서버 액션 실행. 실패하면 알리고 서버 상태로 되돌린다 — 낙관적으로 그린 것이 남아 있으면 거짓말이 된다. */
   const run = useCallback(async <T,>(p: Promise<{ ok: true; data: T } | { ok: false; error: string }>): Promise<T | undefined> => {
     inflight.current++;
@@ -129,18 +136,18 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
     if (!n || !n.body.trim()) return;
     const r = await run(updateReasonBody({ spaceId, id, version: n.version, body: n.body }));
     if (r) setSt((p) => (p.nodes[id] ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], version: r.version } } } : p));
-  }, delay), [run, schedule, spaceId]);
+  }, delay), [run, schedule, spaceId, setSt]);
 
   const saveFeature = useCallback((id: string, delay = 600) => schedule(`f:${id}`, async () => {
     const f = stRef.current.nodes[id]?.feature;
     if (!f || !f.title.trim()) return;
     const r = await run(saveReasonFeature({ spaceId, nodeId: id, version: f.version, title: f.title, page: f.page.trim(), priority: f.priority, scopeIn: f.scopeIn, scopeOut: f.scopeOut, status: f.status }));
     if (r) setSt((p) => (p.nodes[id]?.feature ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], feature: { ...p.nodes[id].feature!, version: r.version } } } } : p));
-  }, delay), [run, schedule, spaceId]);
+  }, delay), [run, schedule, spaceId, setSt]);
 
   const patchNode = useCallback((id: string, patch: Partial<ReasonNode>) => {
     setSt((p) => (p.nodes[id] ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], ...patch } } } : p));
-  }, []);
+  }, [setSt]);
 
   /* ── 파생 값 ─────────────────────────────────────────── */
   const web = useMemo(() => toWeb(st), [st]);
@@ -268,7 +275,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
       return { ...p, nodes };
     });
     sendMoves(moves);
-  }, [sendMoves]);
+  }, [sendMoves, setSt]);
   const remember = useCallback((before: Move[]) => { layoutPast.current.push(before); if (layoutPast.current.length > 50) layoutPast.current.shift(); layoutFuture.current = []; syncHist(); }, [syncHist]);
   const undo = useCallback(() => {
     const prev = layoutPast.current.pop();
@@ -323,7 +330,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
       ...extra,
     };
     return (await run(addReasonCards(payload))) !== undefined;
-  }, [run, spaceId]);
+  }, [run, spaceId, setSt]);
 
   const startEdit = useCallback((id: string, field?: "body" | "title") => {
     const n = stRef.current.nodes[id];
@@ -382,7 +389,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
     });
     setSel(null);
     void run(deleteReasonNode({ spaceId, id }));
-  }, [confirmDel, run, say, spaceId]);
+  }, [confirmDel, run, say, spaceId, setSt]);
 
   const toggleReject = useCallback((id: string) => {
     const n = stRef.current.nodes[id];
@@ -530,7 +537,7 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
       }
     };
     requestAnimationFrame(step);
-  }, [box, fit, remember, sendMoves, snapshot, web]);
+  }, [box, fit, remember, sendMoves, snapshot, web, setSt]);
 
   /* ── 키보드: 캔버스에 있을 때나 전체 화면일 때만 ─────────── */
   const active = useRef(false);
@@ -622,9 +629,12 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
       if (!n?.feature) return;
       const feature = { ...n.feature, ...patch };
       patchNode(id, { feature });
-      stRef.current = { ...stRef.current, nodes: { ...stRef.current.nodes, [id]: { ...n, feature } } };
-      if (patch.page !== undefined && patch.page.trim()) setSt((p) => (p.pages.includes(patch.page!.trim()) ? p : { ...p, pages: [...p.pages, patch.page!.trim()].sort((a, b) => a.localeCompare(b, "ko")) }));
       saveFeature(id, delay);
+    },
+    // 이름을 다 적은 뒤에 한 번만 더한다. 글자마다 더하면 "노", "노트" 같은 빈 칸이 줄줄이 생긴다.
+    addPage: (page) => {
+      const name = page.trim();
+      if (name) setSt((p) => (p.pages.includes(name) ? p : { ...p, pages: [...p.pages, name].sort((a, b) => a.localeCompare(b, "ko")) }));
     },
     patchNode,
     run,

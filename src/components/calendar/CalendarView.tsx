@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { PlannerEditor } from "@/components/screens/PlannerEditor";
 import { completePlannerItem } from "@/lib/actions/planner";
 import { toggleTask } from "@/lib/actions/tasks";
-import { addDays, addMonths, monthOf, startOfWeek } from "@/lib/calendar-dates";
+import { addDays, monthOf, stepMonth, startOfWeek } from "@/lib/calendar-dates";
 import type { CalendarData } from "@/lib/calendar-data";
 import { occursOnDay, PERSONAL_LAYER, type CalendarEntry, type LinkTarget } from "@/lib/calendar-entries";
 import { monthWeeks, weekDays } from "@/lib/calendar-layout";
@@ -150,8 +150,10 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
   const isAgenda = view === "agenda";
   const weekEnd = addDays(weekStart, 6);
   const base = preview ? "/dev/calendar" : "/calendar";
-  const prevHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, -7)}` : `${base}?view=${view}&month=${addMonths(month, -1)}`;
-  const nextHref = isWeek ? `${base}?view=week&day=${addDays(weekStart, 7)}` : `${base}?view=${view}&month=${addMonths(month, 1)}`;
+  // 열 수 있는 기간(2000~2100년) 끝에서는 그 주에 머문다.
+  const weekHrefAt = (day: string) => `${base}?view=week&day=${day < "2000-01-01" || day > "2100-12-31" ? anchorDay : day}`;
+  const prevHref = isWeek ? weekHrefAt(addDays(weekStart, -7)) : `${base}?view=${view}&month=${stepMonth(month, -1)}`;
+  const nextHref = isWeek ? weekHrefAt(addDays(weekStart, 7)) : `${base}?view=${view}&month=${stepMonth(month, 1)}`;
   const todayHref = `${base}?view=${view}&day=${today}`;
   const monthHref = `${base}?day=${selectedDay}`;
   const weekHref = `${base}?view=week&day=${selectedDay}`;
@@ -191,8 +193,9 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
           </h1>
           <Link href={nextHref} aria-label={isWeek ? "다음 주" : "다음 달"} className={cn(GHOST,"max-sm:w-9")}><ChevronRight className="size-[1.15rem]" /></Link>
         </div>
-        <Link href={todayHref} aria-label="오늘로" className="press inline-flex h-11 sm:h-8 items-center rounded-lg px-2 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
-        <DateJump day={selectedDay} view={view} base={base} className={GHOST} />
+        {/* 주소가 그대로면 화면이 새로 만들어지지 않는다. 고른 날도 직접 옮긴다. */}
+        <Link href={todayHref} onClick={() => setSelectedDay(today)} aria-label="오늘로" className="press inline-flex h-11 sm:h-8 items-center rounded-lg px-2 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">오늘</Link>
+        <DateJump day={selectedDay} view={view} base={base} className={GHOST} onJump={setSelectedDay} />
 
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 max-sm:basis-full">
           {summary && (

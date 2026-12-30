@@ -186,6 +186,7 @@ export function NoteWorkspace({
         saveTimer.current = setTimeout(function saveWhenReady() {
           if (editor.isDestroyed) return;
           if (editor.view.composing) { saveTimer.current = setTimeout(saveWhenReady, 200); return; }
+          saveTimer.current = null;
           void saveNoteContent(noteId, editor.getJSON()).then(() => setSaveError(""), () => setSaveError("본문 저장에 실패했습니다. 연결을 확인하고 이 창을 유지하세요."));
         }, SAVE_DEBOUNCE_MS);
 
@@ -302,13 +303,40 @@ export function NoteWorkspace({
     };
   }, [noteId, applyDbDone, syncTasks, compositionQueue]);
 
+  /**
+   * 대기 중인 저장을 바로 보낸다. 노트를 떠나거나 창을 내릴 때 쓴다.
+   *
+   * 예전에는 타이머만 지워서, 체크하고 0.6초 안에 나가면 DB에 완료가 남지 않았다.
+   * 다시 열면 DB 값이 본문을 덮어써 방금 한 체크가 풀려 보였다.
+   */
+  const flushPending = useCallback(() => {
+    const current = editorRef.current;
+    if (!current || current.isDestroyed) return;
+    if (taskTimer.current && baseline.current) {
+      clearTimeout(taskTimer.current);
+      taskTimer.current = null;
+      void syncTasks(collectDocTasks(current.state.doc));
+    }
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      void saveNoteContent(noteId, current.getJSON()).catch(() => setSaveError("본문 저장에 실패했습니다. 연결을 확인하고 이 창을 유지하세요."));
+    }
+  }, [noteId, syncTasks]);
+
   useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flushPending(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushPending);
     return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushPending);
+      flushPending();
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (taskTimer.current) clearTimeout(taskTimer.current);
       compositionQueue.cancel();
     };
-  }, [compositionQueue]);
+  }, [compositionQueue, flushPending]);
 
   /** 이력 패널의 "지금 내용"은 편집을 따라가야 한다. 패널이 열려 있을 때만 갱신한다. */
   const [currentDoc, setCurrentDoc] = useState<unknown>(null);
@@ -384,7 +412,7 @@ export function NoteWorkspace({
 
   return (
     <>
-    <NoteHeader {...header} connection={<ConnectionBadge status={status} syncedAt={persistedAt} pending={pending} />} />
+    <NoteHeader {...header} taskCount={tasks.length} connection={<ConnectionBadge status={status} syncedAt={persistedAt} pending={pending} />} />
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-w-0 flex-1 flex-col">
         <div data-testid="note-toolbar" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2 md:px-6">

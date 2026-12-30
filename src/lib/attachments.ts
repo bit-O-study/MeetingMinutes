@@ -4,10 +4,12 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireSpaceMember, requireNoteAccess } from "./access";
 import { db } from "./db";
 import { projectFiles } from "./db/schema";
-import { attachmentIdPattern, inspectAttachment, PACKAGE_LIMIT, type AttachmentKind } from "./attachment-input";
+import { attachmentIdPattern, containsAttachment, inspectAttachment, PACKAGE_LIMIT, type AttachmentKind } from "./attachment-input";
 import { readAttachmentFile, removeAttachmentFile, uploadDirectory, writeAttachmentFile } from "./attachment-storage";
 import { storageEndpoint } from "./storage-endpoint";
 import { signStorageTicket } from "./storage-ticket";
+import { findSharedNote } from "./shares";
+import { isOwnOrigin } from "./request-origin";
 
 export async function listProjectPackages(spaceId: string, page = 1) {
   await requireSpaceMember(spaceId);
@@ -21,11 +23,7 @@ export async function uploadAttachment(request: Request, targetId: string, kind:
   if (!attachmentIdPattern.test(targetId)) return Response.json({ error: "접근할 수 없습니다." }, { status: 404 });
   if (kind !== "package") return Response.json({ error: "지원하지 않는 파일입니다." }, { status: 400 });
   const access = await requireSpaceMember(targetId);
-  const origin = request.headers.get("origin");
-  const requestUrl = new URL(request.url);
-  const hostOrigin = request.headers.get("host") ? `${requestUrl.protocol}//${request.headers.get("host")}` : null;
-  const allowed = [requestUrl.origin, hostOrigin, process.env.NEXT_PUBLIC_APP_URL].filter(Boolean);
-  if (origin && !allowed.includes(origin)) return Response.json({ error: "이 화면에서 다시 올려 주세요." }, { status: 403 });
+  if (request.headers.get("origin") && !isOwnOrigin(request)) return Response.json({ error: "이 화면에서 다시 올려 주세요." }, { status: 403 });
   try { uploadDirectory(); } catch { return Response.json({ error: "파일 저장소가 연결되지 않았어요. 관리자에게 문의해 주세요." }, { status: 503 }); }
   const max = PACKAGE_LIMIT + 65536;
   const length = Number(request.headers.get("content-length"));
@@ -62,17 +60,22 @@ export async function uploadAttachment(request: Request, targetId: string, kind:
   }
 }
 
-export async function downloadAttachment(_request: Request, id: string) {
+export async function downloadAttachment(request: Request, id: string) {
   const missing = () => new Response("접근할 수 없습니다.", { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!attachmentIdPattern.test(id)) return missing();
-  const user = await requireUser();
+  // 공유 링크로 읽는 사람은 로그인하지 않는다. 링크가 살아 있고 그 노트 본문에 지금 들어 있는 사진만 보여 준다.
+  const shareToken = new URL(request.url).searchParams.get("share");
+  const shared = shareToken ? await findSharedNote(shareToken) : null;
+  if (shareToken && (!shared || !containsAttachment(shared.content, id))) return missing();
+  const userId = shared ? shared.createdBy : (await requireUser()).id;
   const [file] = await db.select().from(projectFiles).where(eq(projectFiles.id, id)).limit(1);
   if (!file) return missing();
-  if (file.kind === "image" && file.noteId) await requireNoteAccess(file.noteId);
-  else return missing();
+  if (file.kind !== "image" || !file.noteId) return missing();
+  if (shared) { if (file.noteId !== shared.noteId) return missing(); }
+  else await requireNoteAccess(file.noteId);
   const endpoint = await storageEndpoint();
   if (endpoint) {
-    const ticket = signStorageTicket({ action: "download", kind: "image", noteId: file.noteId!, id, spaceId: file.spaceId, userId: user.id, expires: Date.now() + 120000 });
+    const ticket = signStorageTicket({ action: "download", kind: "image", noteId: file.noteId!, id, spaceId: file.spaceId, userId, expires: Date.now() + 120000 });
     return new Response(null, { status: 302, headers: { Location: endpoint + "/files?ticket=" + encodeURIComponent(ticket), "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
   }
   if (process.env.VERCEL) return new Response("파일 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.", { status: 503, headers: { "Cache-Control": "no-store" } });

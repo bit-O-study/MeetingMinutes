@@ -46,9 +46,11 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
   function run(action: () => Promise<PollResult>) {
     setError("");
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) return setError(result.message);
-      router.refresh();
+      try {
+        const result = await action();
+        if (!result.ok) return setError(result.message);
+        router.refresh();
+      } catch { setError("저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
     });
   }
 
@@ -294,9 +296,11 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
             onClick={() => {
               if (!window.confirm("투표와 응답을 모두 삭제할까요?")) return;
               startTransition(async () => {
-                const result = await deletePoll(poll.id);
-                if (!result.ok) return setError(result.message);
-                router.push("/polls");
+                try {
+                  const result = await deletePoll(poll.id);
+                  if (!result.ok) return setError(result.message);
+                  router.push("/polls");
+                } catch { setError("삭제하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
               });
             }}
             className={cn(buttonClass("danger", "sm"), "self-start")}

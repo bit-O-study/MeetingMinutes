@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import Link from "@/components/PendingLink";
 import { buttonClass } from "@/components/ui/Button";
-import { addMonths, eachDay, monthOf, shortDay } from "@/lib/calendar-dates";
+import { eachDay, monthOf, shortDay, stepMonth } from "@/lib/calendar-dates";
 import type { GroupDue, GroupEvent } from "@/lib/group-calendar-data";
 import { monthWindow } from "@/lib/planner";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,13 @@ export function GroupCalendar({ spaceId, month, today, events, dues, members, op
     openNew ? { mode: "direct", day: startDay ?? today, title: initialTitle, location: initialLocation } : null,
   );
 
+  const router = useRouter();
+  function closeDialog() {
+    setCreating(null);
+    // ?new=1을 남겨 두면 저장한 뒤 새로고침할 때마다 빈 약속 창이 다시 뜬다.
+    if (openNew && !preview) router.replace(`${href(month)}${startDay ? `&start=${startDay}` : ""}`, { scroll: false });
+  }
+
   const range = monthWindow(month);
   const days = eachDay(range.from, range.to);
   const shown = events.filter((e) => !hidden.has(e.kind));
@@ -64,9 +72,9 @@ export function GroupCalendar({ spaceId, month, today, events, dues, members, op
   return (
     <section aria-label="그룹 캘린더" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={href(addMonths(month, -1))} scroll={false} aria-label="이전 달" className={styles.nav}><ChevronLeft className="size-4" /></Link>
+        <Link href={href(stepMonth(month, -1))} scroll={false} aria-label="이전 달" className={styles.nav}><ChevronLeft className="size-4" /></Link>
         <h2 className="text-base font-semibold tabular-nums">{month.slice(0, 4)}년 {Number(month.slice(5))}월</h2>
-        <Link href={href(addMonths(month, 1))} scroll={false} aria-label="다음 달" className={styles.nav}><ChevronRight className="size-4" /></Link>
+        <Link href={href(stepMonth(month, 1))} scroll={false} aria-label="다음 달" className={styles.nav}><ChevronRight className="size-4" /></Link>
         {month !== monthOf(today) && <Link href={href(monthOf(today))} scroll={false} className={buttonClass("ghost", "sm")}>오늘</Link>}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {FILTERS.map(([key, label]) => (
@@ -145,7 +153,7 @@ export function GroupCalendar({ spaceId, month, today, events, dues, members, op
       </div>
 
       {creating && (
-        <AppointmentDialog spaceId={spaceId} today={today} mode={creating.mode} day={creating.day} initialTitle={creating.title} initialLocation={creating.location} preview={preview} onClose={() => setCreating(null)} />
+        <AppointmentDialog spaceId={spaceId} today={today} mode={creating.mode} day={creating.day} initialTitle={creating.title} initialLocation={creating.location} preview={preview} onClose={closeDialog} />
       )}
     </section>
   );

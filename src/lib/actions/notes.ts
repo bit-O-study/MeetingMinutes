@@ -93,6 +93,11 @@ export async function createNote(input: {
   redirect(`/s/${input.spaceId}/n/${note.id}`);
 }
 
+export async function readNoteHeading(noteId: string) {
+  const { note } = await requireNoteAccess(noteId);
+  return { title: note.title, status: note.status };
+}
+
 export async function renameNote(noteId: string, title: string) {
   const { note, userId } = await requireNoteAccess(noteId);
   const trimmed = typeof title === "string" ? title.trim().slice(0, 200) : "";

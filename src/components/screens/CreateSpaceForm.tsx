@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "@/components/PendingLink";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { ActionSubmit } from "@/components/screens/ActionSubmit";
+import { SPACE_NAME_MAX } from "@/lib/limits";
 import styles from "./Form.module.css";
 
 export function CreateSpaceForm({ action }: {
   action: (state: { error: string }, data: FormData) => Promise<{ error: string }>;
 }) {
   const [state, formAction] = useActionState(action, { error: "" });
-  return <form action={formAction} className={styles.form}>
+  // action 속성으로 넘기면 실패했을 때도 React가 입력을 비운다. 고른 용도와 이름을 남긴다.
+  return <form action={formAction} onSubmit={(event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  }} className={styles.form}>
     <div>
       <label htmlFor="space-name" className={styles.label}>프로젝트 이름</label>
-      <input id="space-name" name="name" required maxLength={120} placeholder="예: 프론트엔드 스터디"
+      <input id="space-name" name="name" required maxLength={SPACE_NAME_MAX} placeholder="예: 프론트엔드 스터디"
         className={styles.input} />
     </div>
     <fieldset className={styles.choices}>

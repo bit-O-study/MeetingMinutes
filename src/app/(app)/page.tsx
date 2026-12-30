@@ -43,10 +43,11 @@ export default async function HomePage() {
   const kindLabels = { study: "스터디", handover: "인수인계", general: "일반" };
   const [appointments, timetable] = await Promise.all([todaysAppointments(today), myTimetable()]);
   const agenda = [
-    ...timetableEntries(timetable, today, today).map(item => ({ key: item.id, href: item.href ?? "/calendar", when: `${item.from} – ${item.to}`, title: item.title, note: "시간표" })),
-    ...appointments.map(a => ({ key: a.id, href: `/s/${a.spaceId}/m/${a.id}`, when: a.from && a.to ? `${a.from} – ${a.to}` : "종일", title: a.title, note: a.needsMyAnswer ? "응답 필요" : names.get(a.spaceId) ?? "" })),
-    ...calendar.filter(item => occursOn(item, today) && !item.done).map(item => ({ key: item.id, href: `/calendar?day=${today}`, when: plannerWhen(item), title: item.title, note: "" })),
-  ];
+    ...timetableEntries(timetable, today, today).map(item => ({ key: item.id, href: item.href ?? "/calendar", at: item.from, when: `${item.from} – ${item.to}`, title: item.title, note: "시간표" })),
+    ...appointments.map(a => ({ key: a.id, href: `/s/${a.spaceId}/m/${a.id}`, at: a.from, when: a.from && a.to ? `${a.from} – ${a.to}` : "종일", title: a.title, note: a.needsMyAnswer ? "응답 필요" : names.get(a.spaceId) ?? "" })),
+    ...calendar.filter(item => occursOn(item, today) && !item.done).map(item => ({ key: item.id, href: `/calendar?day=${today}`, at: item.mode === "fixed" && !item.allDay ? item.from : null, when: plannerWhen(item), title: item.title, note: "" })),
+    // 네 개만 보이므로 이른 시각부터 둔다. 시각이 없는 종일 일정은 뒤로 보낸다.
+  ].sort((a, b) => (a.at ?? "99").localeCompare(b.at ?? "99"));
   const focus = [
     ...projectTasks.map(({ task }) => ({ id: task.id, title: task.body, context: names.get(task.spaceId) ?? "프로젝트", due: task.dueDate, href: `/s/${task.spaceId}/n/${task.noteId}` })),
     ...personal.items.slice(0, 5).map(item => ({ id: item.id, title: item.title, context: "개인 할 일", due: item.endDate ?? item.date, href: "/tasks", version: item.version })),

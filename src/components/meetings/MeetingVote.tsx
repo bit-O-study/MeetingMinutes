@@ -79,11 +79,12 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
   const [pen, setPen] = useState<Pen>("yes");
   const [save, setSave] = useState<"idle" | "pending" | "saved" | "error">("idle");
   const [error, setError] = useState("");
-  const [, startTransition] = useTransition();
   /** 아직 저장하지 않은 변경: 날짜 → 바뀐 응답(null 이면 지움) */
   const dirty = useRef(new Map<string, Answer | null>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const painting = useRef(false);
+  /** 마우스로 누른 순간 이미 칠한 날. 뒤따라오는 click이 같은 칸을 다시 뒤집지 않게 한다. */
+  const paintedByMouse = useRef<string | null>(null);
 
   const votes: Votes = useMemo(() => {
     const merged: Votes = {};
@@ -111,7 +112,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
     if (changes.length === 0) return;
     if (preview) return setSave("saved");
     setSave("pending");
-    startTransition(async () => {
+    void (async () => {
       // 저장에 실패하면 그 사이 새로 바꾼 날짜는 건드리지 않고 나머지만 다시 저장 대기열에 넣는다.
       const requeue = () => {
         for (const [day, answer] of changes) if (!dirty.current.has(day)) dirty.current.set(day, answer);
@@ -132,12 +133,20 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
         setError("저장하지 못했어요. 연결을 확인해 주세요.");
         requeue();
       }
-    });
+    })();
   }, [meeting.id, preview, router]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  // 누르자마자 뒤로 가거나 창을 내려도 응답이 남아야 한다. 예전에는 대기 중인 저장을 그냥 버렸다.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush]);
 
   const apply = useCallback(
     (day: string, allowToggle: boolean) => {
@@ -269,9 +278,16 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                         title={`${shortDay(day)} · 가능 ${tally.yes} 조건부 ${tally.maybe} 불가 ${tally.no} 미응답 ${tally.none}`}
                         aria-label={`${shortDay(day)}, 가능 ${tally.yes}명 조건부 ${tally.maybe}명 불가 ${tally.no}명 미응답 ${tally.none}명, 내 응답 ${my ? MARK[my].label : "없음"}${conflict ? `, 내 일정 ${conflict.join(", ")}과 겹침` : ""}`}
                         onPointerDown={(event) => {
-                          // 마우스로만 끌어서 칠한다. 터치는 스크롤과 겹치므로 탭만 쓴다.
+                          // 마우스로만 끌어서 칠한다. 터치는 누르는 순간에는 스크롤인지 알 수 없어
+                          // 여기서 칠하면 화면을 넘기다가 투표가 된다. 탭은 아래 click에서 처리한다.
                           painting.current = event.pointerType === "mouse";
-                          apply(day, true);
+                          paintedByMouse.current = painting.current ? day : null;
+                          if (painting.current) apply(day, true);
+                        }}
+                        onClick={() => {
+                          const already = paintedByMouse.current === day;
+                          paintedByMouse.current = null;
+                          if (!already) apply(day, true);
                         }}
                         onPointerEnter={(event) => {
                           if (painting.current && event.buttons === 1) apply(day, false);
@@ -454,12 +470,13 @@ function ConfirmSheet({ window: w, meetingId, members, votes, preview, onClose }
             </p>
           </div>
         )}
-        <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
+        {/* 여러 날 약속은 종일이다. 시각을 받으면 나중에 약속을 고칠 때 말없이 지워진다. */}
+        {w.days.length > 1 ? <p className="text-sm text-ink-3">여러 날 약속은 종일로 잡아요.</p> : <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
           <Clock aria-hidden="true" className="size-5 text-ink-3" />
           <input type="time" aria-label="시작 시각" value={from} onChange={(e) => setFrom(e.target.value)} className={field} />
           <span aria-hidden="true" className="text-ink-3">–</span>
           <input type="time" aria-label="종료 시각" value={to} onChange={(e) => setTo(e.target.value)} className={field} />
-        </div>
+        </div>}
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-surface-2 p-3">
           <FileText aria-hidden="true" className="size-5 text-ink-3" />
           <span className="flex-1 text-sm font-bold">회의록</span>

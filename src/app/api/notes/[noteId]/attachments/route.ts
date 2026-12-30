@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { requireNoteAccess } from "@/lib/access";
 import { attachmentResponse } from "@/lib/attachment-response";
+import { isOwnOrigin } from "@/lib/request-origin";
 import { storageEndpoint } from "@/lib/storage-endpoint";
 import { signStorageTicket, verifyStorageTicket } from "@/lib/storage-ticket";
 export const runtime = "nodejs";
@@ -8,7 +9,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ not
   return attachmentResponse(async () => {
     const { noteId } = await params;
     const access = await requireNoteAccess(noteId);
-    if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "메모에서 다시 시도해 주세요." }, { status: 403 });
+    if (!isOwnOrigin(request)) return Response.json({ error: "메모에서 다시 시도해 주세요." }, { status: 403 });
     if (Number(request.headers.get("content-length")) > 2000) return new Response(null, { status: 413 });
     const text = await request.text();
     if (text.length > 2000) return new Response(null, { status: 413 });

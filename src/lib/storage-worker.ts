@@ -19,7 +19,11 @@ export async function startStorageWorker() {
   const origins = [origin, process.env.MOA_ADMIN_ORIGIN || "https://heltch-admin.vercel.app"];
   if (!executable || !origin?.startsWith("https://")) throw new Error("Storage worker configuration missing");
   await mkdir(directory, { recursive: true });
-  let endpoint = "", active = 0, closing = false, tunnel: ChildProcess | undefined;
+  let endpoint = "", closing = false, tunnel: ChildProcess | undefined;
+  // 업로드는 파일을 메모리에 모으므로 2개로 묶는다. 내려받기는 조금씩 흘려보내므로 따로 넉넉히 센다 —
+  // 같이 세면 사진 세 장이 든 노트에서 셋째 사진부터 깨졌다.
+  const active = { upload: 0, download: 0 };
+  const limit = { upload: 2, download: 32 };
   // 재배포 때 남은 터널은 PID와 실제 실행 경로·포트를 모두 대조한 뒤 정리한다.
   try {
     const previous = JSON.parse(await readFile(statePath, "utf8"));
@@ -50,8 +54,9 @@ export async function startStorageWorker() {
     try { ticket = verifyStorageTicket(req.method === "GET" ? url.searchParams.get("ticket") ?? "" : (req.headers.authorization ?? "").replace(/^Bearer /, "")); }
     catch { respond(403, { error: "파일 접근 시간이 만료됐어요. 자료실에서 다시 시도해 주세요." }); return; }
     if ((req.method !== "PUT" || ticket.action !== "upload") && (req.method !== "GET" || ticket.action !== "download")) { respond(403, { error: "접근할 수 없습니다." }); return; }
-    if (active >= 2) { respond(503, { error: "파일 서버가 사용 중이에요. 잠시 후 다시 시도해 주세요." }); return; }
-    active++;
+    const action = ticket.action;
+    if (active[action] >= limit[action]) { respond(503, { error: "파일 서버가 사용 중이에요. 잠시 후 다시 시도해 주세요." }); return; }
+    active[action]++;
     try {
       const [member] = await sql`select 1 from space_members m join spaces s on s.id = m.space_id where m.space_id = ${ticket.spaceId} and m.user_id = ${ticket.userId} and s.deleted_at is null`;
       if (!member && !ticket.review && !ticket.adminUpload) { respond(404, { error: "접근할 수 없습니다." }); return; }
@@ -97,7 +102,7 @@ export async function startStorageWorker() {
     } catch {
       if (!res.headersSent) respond(503, { error: "파일 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." });
       else res.destroy();
-    } finally { active--; }
+    } finally { active[action]--; }
   });
   server.requestTimeout = 150000;
   server.headersTimeout = 15000;

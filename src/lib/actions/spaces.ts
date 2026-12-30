@@ -40,7 +40,7 @@ export async function createSpace(input: { name: string; kind: SpaceKind }) {
 export async function renameSpace(spaceId: string, name: string) {
   await requireSpaceOwner(idInput.parse(spaceId));
   const parsed = spaceNameInput.safeParse(name);
-  if (!parsed.success) return;
+  if (!parsed.success) throw new Error("프로젝트 이름을 확인해 주세요.");
 
   await db.update(spaces).set({ name: parsed.data }).where(eq(spaces.id, spaceId));
   revalidatePath(`/s/${spaceId}`);
@@ -325,15 +325,14 @@ export async function joinByInviteToken(token: string) {
   const row = await findLiveInvite(token);
   if (!row) throw new Error("만료되었거나 회수된 초대 링크입니다.");
 
-  await db.transaction(async (tx) => {
+  const joined = await db.transaction(async (tx) => {
     const [removal] = await tx
       .select({ removedAt: spaceRemovals.removedAt })
       .from(spaceRemovals)
       .where(and(eq(spaceRemovals.spaceId, row.spaceId), eq(spaceRemovals.userId, user.id)))
       .limit(1);
-    if (removal && row.createdAt <= removal.removedAt) {
-      throw new Error("이 초대 링크로는 다시 참여할 수 없습니다. 소유자에게 새 링크를 요청하세요.");
-    }
+    // 던지면 운영에서는 이유 없는 오류 화면만 보인다. 화면이 안내할 수 있게 값으로 알린다.
+    if (removal && row.createdAt <= removal.removedAt) return false;
 
     await tx
       .insert(spaceMembers)
@@ -344,7 +343,9 @@ export async function joinByInviteToken(token: string) {
         .delete(spaceRemovals)
         .where(and(eq(spaceRemovals.spaceId, row.spaceId), eq(spaceRemovals.userId, user.id)));
     }
+    return true;
   });
+  if (!joined) return { error: "removed" as const };
 
   redirect(`/s/${row.spaceId}`);
 }

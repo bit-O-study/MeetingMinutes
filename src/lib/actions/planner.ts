@@ -35,7 +35,11 @@ export async function savePlannerItem(identity: unknown, input: unknown): Promis
   const parsedKey = key.safeParse(identity), parsed = plannerInput.safeParse(input);
   if (!parsedKey.success || !parsed.success) return { ok: false, error: !parsed.success ? parsed.error.issues[0].message : "요청을 확인해 주세요." };
   const { id, version } = parsedKey.data;
-  if (!(await linkAllowed(user.id, parsed.data.linkedItemId, parsed.data.linkedMeetingId))) return { ok: false, error: "연결할 수 없는 일정이에요. 목록에서 다시 골라 주세요." };
+  // 이미 걸려 있던 연결은 다시 따지지 않는다. 프로젝트를 나온 뒤에도 내 할 일은 고칠 수 있어야 한다.
+  const [saved] = version === 0 ? [] : await db.select({ item: items.linkedItemId, meeting: items.linkedMeetingId }).from(items).where(and(eq(items.id, id), eq(items.ownerId, user.id))).limit(1);
+  const newItemLink = parsed.data.linkedItemId === saved?.item ? null : parsed.data.linkedItemId;
+  const newMeetingLink = parsed.data.linkedMeetingId === saved?.meeting ? null : parsed.data.linkedMeetingId;
+  if (!(await linkAllowed(user.id, newItemLink, newMeetingLink))) return { ok: false, error: "연결할 수 없는 일정이에요. 목록에서 다시 골라 주세요." };
   try {
     const fields = plannerFields(parsed.data);
     let row;

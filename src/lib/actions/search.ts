@@ -56,7 +56,8 @@ export async function searchNotes(
   query: string,
   opts: SearchOptions = {},
 ): Promise<SearchResult> {
-  const q = query.trim();
+  // NUL은 Postgres 문자열에 넣을 수 없어 조회 자체가 실패한다. 주소로 들어올 수 있으니 지운다.
+  const q = query.replaceAll("\0", "").trim();
   if (!q) return { total: 0, hits: [] };
 
   // 날짜 형식과 건수 상한은 여기서 확정한다. 화면이 거르더라도 액션은 경계다.
