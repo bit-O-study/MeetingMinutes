@@ -22,7 +22,8 @@ export type PanelApi = {
   setBody: (id: string, body: string) => void;
   setFeature: (id: string, patch: Partial<ReasonFeature>, delay?: number) => void;
   addPage: (page: string) => void;
-  patchNode: (id: string, patch: Partial<ReasonNode>) => void;
+  /** 서버 답을 기다린 뒤에는 함수로 넘긴다. 기다리는 동안 친 글을 옛 값으로 덮지 않게. */
+  patchNode: (id: string, patch: Partial<ReasonNode> | ((node: ReasonNode) => Partial<ReasonNode>)) => void;
   run: <T>(p: Res<T>) => Promise<T | undefined>;
   say: (msg: string, extra?: { href?: string; linkLabel?: string }) => void;
   reload: () => Promise<void>;
@@ -39,11 +40,14 @@ export type PanelApi = {
 function useDraft(value: string, send: (text: string) => void, keep: boolean) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
+  const [origin, setOrigin] = useState(value);
   if (seen !== value) { setSeen(value); setText(value); }
   return {
     value: text,
     onChange: (e: { target: { value: string } }) => { setText(e.target.value); if (!keep || e.target.value.trim()) send(e.target.value); },
-    onBlur: () => { if (keep && !text.trim()) setText(value); },
+    onFocus: () => setOrigin(value),
+    // 한 글자씩 지우면 마지막 한 글자까지 저장돼 있다. 비운 채 떠나면 고치기 전 문장으로 되돌린다.
+    onBlur: () => { if (keep && !text.trim()) { setText(origin); if (origin !== value) send(origin); } },
   };
 }
 function DraftArea({ value, onSend, keep = false, ...rest }: { value: string; onSend: (text: string) => void; keep?: boolean } & Omit<ComponentProps<"textarea">, "value" | "onChange" | "onBlur">) {
@@ -276,7 +280,7 @@ function FeaturePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
     const r = await api.run(issueFromConclusion({ spaceId: api.spaceId, id: n.id }));
     setIssueBusy(false);
     if (!r) return;
-    api.patchNode(n.id, { feature: { ...f, issues: { ...f.issues, total: f.issues.total + 1 } } });
+    api.patchNode(n.id, ({ feature }) => feature ? { feature: { ...feature, issues: { ...feature.issues, total: feature.issues.total + 1 } } } : {});
     api.say("이슈를 만들었어요", { href: `/s/${api.spaceId}?tab=issues`, linkLabel: "이슈 보기" });
   };
   return (
@@ -382,7 +386,7 @@ function Sources({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
   }, [open, kind, q, api.spaceId]);
   const link = async (targetId: string) => {
     const r = await api.run(linkReasonSource({ spaceId: api.spaceId, nodeId: n.id, kind, targetId }));
-    if (r && !n.sources.some((x) => x.kind === r.kind && x.targetId === r.targetId)) api.patchNode(n.id, { sources: [...n.sources, r] });
+    if (r) api.patchNode(n.id, ({ sources }) => sources.some((x) => x.kind === r.kind && x.targetId === r.targetId) ? {} : { sources: [...sources, r] });
   };
   const unlink = (src: ReasonNode["sources"][number]) => {
     api.patchNode(n.id, { sources: n.sources.filter((x) => !(x.kind === src.kind && x.targetId === src.targetId)) });

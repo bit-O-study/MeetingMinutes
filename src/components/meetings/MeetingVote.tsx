@@ -251,7 +251,11 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
 
       {!direct && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 overflow-hidden rounded-3xl bg-surface p-2 shadow-sm md:p-4">
-          <div role="grid" aria-label="후보 날짜" onPointerUp={() => { painting.current = false; }} onPointerLeave={() => { painting.current = false; }} className="select-none">
+          <div role="grid" aria-label="후보 날짜" onPointerUp={() => {
+            painting.current = false;
+            // 다른 칸에서 손을 떼면 click이 오지 않는다. 표시를 남기면 다음 누름이 무시된다.
+            setTimeout(() => { paintedByMouse.current = null; }, 50);
+          }} onPointerLeave={() => { painting.current = false; }} className="select-none">
             <div role="row" className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-3">
               {WEEKDAYS.map((w, index) => <div key={w} role="columnheader" className={cn("pb-1.5 pt-1", index === 0 && "text-danger")}>{w}</div>)}
             </div>
@@ -278,6 +282,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                         title={`${shortDay(day)} · 가능 ${tally.yes} 조건부 ${tally.maybe} 불가 ${tally.no} 미응답 ${tally.none}`}
                         aria-label={`${shortDay(day)}, 가능 ${tally.yes}명 조건부 ${tally.maybe}명 불가 ${tally.no}명 미응답 ${tally.none}명, 내 응답 ${my ? MARK[my].label : "없음"}${conflict ? `, 내 일정 ${conflict.join(", ")}과 겹침` : ""}`}
                         onPointerDown={(event) => {
+                          if (event.button !== 0) return; // 오른쪽·가운데 버튼은 투표가 아니다.
                           // 마우스로만 끌어서 칠한다. 터치는 누르는 순간에는 스크롤인지 알 수 없어
                           // 여기서 칠하면 화면을 넘기다가 투표가 된다. 탭은 아래 click에서 처리한다.
                           painting.current = event.pointerType === "mouse";

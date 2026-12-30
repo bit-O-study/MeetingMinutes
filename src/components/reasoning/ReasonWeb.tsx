@@ -145,8 +145,8 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
     if (r) setSt((p) => (p.nodes[id]?.feature ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], feature: { ...p.nodes[id].feature!, version: r.version } } } } : p));
   }, delay), [run, schedule, spaceId, setSt]);
 
-  const patchNode = useCallback((id: string, patch: Partial<ReasonNode>) => {
-    setSt((p) => (p.nodes[id] ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], ...patch } } } : p));
+  const patchNode = useCallback((id: string, patch: Partial<ReasonNode> | ((node: ReasonNode) => Partial<ReasonNode>)) => {
+    setSt((p) => (p.nodes[id] ? { ...p, nodes: { ...p.nodes, [id]: { ...p.nodes[id], ...(typeof patch === "function" ? patch(p.nodes[id]) : patch) } } } : p));
   }, [setSt]);
 
   /* ── 파생 값 ─────────────────────────────────────────── */
