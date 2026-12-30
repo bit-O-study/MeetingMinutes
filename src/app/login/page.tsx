@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
+import { LoginArtwork } from "@/components/screens/LoginArtwork";
 import styles from "@/components/screens/Entry.module.css";
 
 import { auth } from "@/lib/auth";
@@ -33,7 +34,7 @@ export default async function LoginPage({ searchParams }: {
     <section className={styles.story} aria-label="모아 소개">
       <Logo size={42} />
       <div className={styles.storyCopy}><h2>함께 나눈 이야기,<br /> 기록으로 이어가요.</h2><p>스터디 회의록과 인수인계 메모를 여럿이 동시에 쓰고,<br />결정한 내용과 다음 할 일까지 한곳에서 이어가세요.</p></div>
-      <div className={styles.artwork} aria-hidden="true" />
+      <LoginArtwork className={styles.artwork} />
     </section>
     <div className={styles.formSide}><section className={styles.form}>
       <div className="space-y-3">

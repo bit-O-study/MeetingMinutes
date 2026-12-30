@@ -38,6 +38,9 @@
   --brand-paper: rgb(255 255 255);
   --logo-mo: rgb(20 48 92);
   --logo-a: rgb(255 107 74);
+  --logo-sky: rgb(191 227 247);
+  --logo-tint: rgb(112 178 220);
+  --logo-paper: rgb(255 255 255);
 }
 
 
@@ -91,6 +94,9 @@
   :root:not([data-theme="light"]) {
     --logo-mo: rgb(221 240 251);
     --logo-a: rgb(255 132 104);
+    --logo-sky: rgb(20 36 64);
+    --logo-tint: rgb(84 132 176);
+    --logo-paper: rgb(46 70 110);
     --ground: oklch(0.18 0.012 270);
     --surface: oklch(0.225 0.014 270);
     --surface-2: oklch(0.275 0.018 270);
@@ -138,6 +144,9 @@
 :root[data-theme="dark"] {
     --logo-mo: rgb(221 240 251);
     --logo-a: rgb(255 132 104);
+    --logo-sky: rgb(20 36 64);
+    --logo-tint: rgb(84 132 176);
+    --logo-paper: rgb(46 70 110);
 --ground: oklch(0.18 0.012 270);
     --surface: oklch(0.225 0.014 270);
     --surface-2: oklch(0.275 0.018 270);

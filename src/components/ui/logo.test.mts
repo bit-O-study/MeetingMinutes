@@ -34,3 +34,10 @@ test("로고 색은 라이트와 다크(시스템·직접 선택)에 모두 있�
 test("앱 이름은 한글 '모아'", () => {
   assert.match(android("values/strings.xml"), /name="app_name">모아</);
 });
+
+test("로그인 그림은 로고 색 토큰만 쓴다 — 다크 모드에서도 같이 바뀌게", () => {
+  const art = read("src/components/screens/LoginArtwork.tsx");
+  assert.doesNotMatch(art, /#[0-9a-f]{3,8}\b|rgb\(/i);
+  const css = read("src/app/globals.css");
+  for (const m of new Set(art.match(/--logo-[a-z]+/g))) assert.equal(css.split(`${m}:`).length - 1, 3, m);
+});
