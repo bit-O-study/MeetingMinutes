@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
+import { LoginArtwork } from "@/components/screens/LoginArtwork";
 import styles from "@/components/screens/Entry.module.css";
 
 import { auth } from "@/lib/auth";
@@ -33,14 +34,14 @@ export default async function LoginPage({ searchParams }: {
     <section className={styles.story} aria-label="모아 소개">
       <Logo size={42} />
       <div className={styles.storyCopy}><h2>함께 나눈 이야기,<br /> 기록으로 이어가요.</h2><p>스터디 회의록과 인수인계 메모를 여럿이 동시에 쓰고,<br />결정한 내용과 다음 할 일까지 한곳에서 이어가세요.</p></div>
-      <div className={styles.artwork} aria-hidden="true" />
+      <LoginArtwork className={styles.artwork} />
     </section>
     <div className={styles.formSide}><section className={styles.form}>
       <div className="space-y-3">
         <h1>{registering ? "함께 기록을 시작해요" : "다시 만나서 반가워요"}</h1>
         <p className="text-sm leading-relaxed text-ink-2">{registering ? "계정을 만들고 팀의 기록을 모아 보세요." : "계정으로 로그인하세요."}</p>
       </div>
-      {returnTo !== "/" && <p className="text-sm text-ink-2">{returnTo.startsWith("/join/") ? "로그인 후 초대받은 스페이스 참여를 이어갑니다." : "로그인 후 메모 만들기를 이어갑니다."}</p>}
+      {returnTo !== "/" && <p className="text-sm text-ink-2">{returnTo.startsWith("/join/") ? "로그인 후 초대받은 프로젝트 참여를 이어갑니다." : "로그인 후 메모 만들기를 이어갑니다."}</p>}
       {message && <p role="alert" className="rounded-2xl ring-1 ring-inset ring-line bg-ground px-3 py-2 text-sm text-warn">{message}</p>}
       <form action={registering ? passwordSignUp : passwordSignIn} className="space-y-4">
         <input type="hidden" name="returnTo" value={returnTo} />

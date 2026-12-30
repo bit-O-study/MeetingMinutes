@@ -147,6 +147,18 @@ export function heatLevel(tally: DayTally, total: number): number {
   return Math.min(1, (tally.yes + tally.maybe * 0.5) / total);
 }
 
+type SortableMeeting = { status: string; confirmedStart: string | null; confirmedEnd: string | null; confirmedFrom: string | null };
+/** 투표 중 → 앞으로 있을 약속(가까운 순) → 지난 약속(최근 순). 투표끼리는 받은 순서를 지킨다. */
+export function sortMeetings<T extends SortableMeeting>(list: T[], today: string): T[] {
+  const rank = (m: T) => (m.status === "polling" ? 0 : (m.confirmedEnd ?? "") >= today ? 1 : 2);
+  const at = (m: T) => `${m.confirmedStart ?? ""} ${m.confirmedFrom ?? ""}`;
+  return [...list].sort((a, b) => {
+    const group = rank(a);
+    if (group !== rank(b)) return group - rank(b);
+    return group === 0 ? 0 : group === 1 ? at(a).localeCompare(at(b)) : at(b).localeCompare(at(a));
+  });
+}
+
 /** 응답 마감이 지났는지. 지나도 확정 전에는 응답할 수 있다(소프트 마감). */
 export function isPastDeadline(respondBy: Date | null, now = Date.now()): boolean {
   return respondBy !== null && respondBy.getTime() < now;

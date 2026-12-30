@@ -6,7 +6,7 @@
  * - 전제 둘을 고름: 결론 만들기(또는 이미 있는 결론에 잇기)
  * - 카드 하나: 문장·근거·출처, 결론이면 기능 정리(화면·우선순위·범위·완료 기준·이슈)
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ComponentProps } from "react";
 import {
   addReasonCriterion, deleteReasonCriterion, issueFromConclusion, linkReasonSource, linkSyllogism, listReasonSourceCandidates,
   removeSyllogism, unlinkReasonSource, updateReasonCriterion, type ReasonFeature, type ReasonNode,
@@ -21,7 +21,9 @@ export type PanelApi = {
   go: (id: string) => void;
   setBody: (id: string, body: string) => void;
   setFeature: (id: string, patch: Partial<ReasonFeature>, delay?: number) => void;
-  patchNode: (id: string, patch: Partial<ReasonNode>) => void;
+  addPage: (page: string) => void;
+  /** 서버 답을 기다린 뒤에는 함수로 넘긴다. 기다리는 동안 친 글을 옛 값으로 덮지 않게. */
+  patchNode: (id: string, patch: Partial<ReasonNode> | ((node: ReasonNode) => Partial<ReasonNode>)) => void;
   run: <T>(p: Res<T>) => Promise<T | undefined>;
   say: (msg: string, extra?: { href?: string; linkLabel?: string }) => void;
   reload: () => Promise<void>;
@@ -29,6 +31,36 @@ export type PanelApi = {
   conclude: (majorId: string, minorId: string, body: string, title: string) => Promise<void>;
   swap: () => void; cancelLink: () => void;
 };
+
+/**
+ * 적는 동안은 내 글을 보여 주고, 카드에서 고치거나 다시 불러와 값이 바뀌면 그 값을 따라간다.
+ * 예전에는 처음 값에 머물러 있어서, 패널에 한 글자만 쳐도 카드에서 고친 문장이 옛 문장으로 덮였다.
+ * 비울 수 없는 칸(keep)은 비운 채 떠나면 원래 값으로 돌아온다.
+ */
+function useDraft(value: string, send: (text: string) => void, keep: boolean) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  const [origin, setOrigin] = useState(value);
+  if (seen !== value) {
+    setSeen(value); setText(value);
+    // 내가 친 글이 아니라 동료의 글이 들어온 것이다. 되돌릴 때 동료 글을 지우지 않게 기준을 옮긴다.
+    if (value !== text) setOrigin(value);
+  }
+  return {
+    value: text,
+    onChange: (e: { target: { value: string } }) => { setText(e.target.value); if (!keep || e.target.value.trim()) send(e.target.value); },
+    onFocus: () => setOrigin(value),
+    // 한 글자씩 지우면 마지막 한 글자까지 저장돼 있다. 비운 채 떠나면 고치기 전 문장으로 되돌린다.
+    onBlur: () => { if (keep && !text.trim()) { setText(origin); if (origin !== value) send(origin); } },
+  };
+}
+function DraftArea({ value, onSend, keep = false, ...rest }: { value: string; onSend: (text: string) => void; keep?: boolean } & Omit<ComponentProps<"textarea">, "value" | "onChange" | "onBlur">) {
+  return <textarea className={s.field} {...rest} {...useDraft(value, onSend, keep)} />;
+}
+function DraftInput({ value, onSend, keep = false, onLeave, ...rest }: { value: string; onSend: (text: string) => void; keep?: boolean; onLeave?: (text: string) => void } & Omit<ComponentProps<"input">, "value" | "onChange" | "onBlur">) {
+  const draft = useDraft(value, onSend, keep);
+  return <input className={s.field} {...rest} {...draft} onBlur={() => { draft.onBlur(); onLeave?.(draft.value); }} />;
+}
 
 export function ReasonPanel({ api }: { api: PanelApi }) {
   const { state, multi, sel } = api;
@@ -170,8 +202,7 @@ function NodePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
       </div>
       {n.feature ? <FeaturePanel api={api} node={n} /> : (
         <label className={s.lab} htmlFor={bodyId}>문장
-          <textarea id={bodyId} className={s.field} maxLength={300} defaultValue={n.body}
-            onChange={(e) => { if (e.target.value.trim()) api.setBody(n.id, e.target.value); }} />
+          <DraftArea id={bodyId} maxLength={300} value={n.body} keep onSend={(text) => api.setBody(n.id, text)} />
         </label>
       )}
 
@@ -253,24 +284,22 @@ function FeaturePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
     const r = await api.run(issueFromConclusion({ spaceId: api.spaceId, id: n.id }));
     setIssueBusy(false);
     if (!r) return;
-    api.patchNode(n.id, { feature: { ...f, issues: { ...f.issues, total: f.issues.total + 1 } } });
+    api.patchNode(n.id, ({ feature }) => feature ? { feature: { ...feature, issues: { ...feature.issues, total: feature.issues.total + 1 } } } : {});
     api.say("이슈를 만들었어요", { href: `/s/${api.spaceId}?tab=issues`, linkLabel: "이슈 보기" });
   };
   return (
     <>
       <label className={s.lab} htmlFor={ids.title}>기능 이름
-        <input id={ids.title} className={s.field} maxLength={80} defaultValue={f.title}
-          onChange={(e) => { if (e.target.value.trim()) api.setFeature(n.id, { title: e.target.value }); }} />
+        <DraftInput id={ids.title} maxLength={80} value={f.title} keep onSend={(title) => api.setFeature(n.id, { title })} />
       </label>
       <label className={s.lab} htmlFor={ids.body}>결론 문장
-        <textarea id={ids.body} className={s.field} maxLength={300} defaultValue={n.body}
-          onChange={(e) => { if (e.target.value.trim()) api.setBody(n.id, e.target.value); }} />
+        <DraftArea id={ids.body} maxLength={300} value={n.body} keep onSend={(text) => api.setBody(n.id, text)} />
       </label>
       <div className={s.sec}>
         <b>기능 정리</b>
         <label className={s.lab} htmlFor={ids.page}>화면 <span className={s.tiny}>이 기능이 들어갈 페이지</span>
-          <input id={ids.page} className={s.field} list={ids.list} maxLength={60} defaultValue={f.page} placeholder="예: 노트 편집"
-            onChange={(e) => api.setFeature(n.id, { page: e.target.value })} />
+          <DraftInput id={ids.page} list={ids.list} maxLength={60} value={f.page} placeholder="예: 노트 편집"
+            onSend={(page) => api.setFeature(n.id, { page })} onLeave={api.addPage} />
           <datalist id={ids.list}>{api.state.pages.map((p) => <option key={p} value={p} />)}</datalist>
         </label>
         <div>
@@ -282,12 +311,10 @@ function FeaturePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
           </div>
         </div>
         <label className={s.lab} htmlFor={ids.inc}>포함 범위
-          <textarea id={ids.inc} className={s.field} maxLength={2000} defaultValue={f.scopeIn} placeholder="이번에 만드는 것"
-            onChange={(e) => api.setFeature(n.id, { scopeIn: e.target.value })} />
+          <DraftArea id={ids.inc} maxLength={2000} value={f.scopeIn} placeholder="이번에 만드는 것" onSend={(scopeIn) => api.setFeature(n.id, { scopeIn })} />
         </label>
         <label className={s.lab} htmlFor={ids.exc}>제외 범위
-          <textarea id={ids.exc} className={s.field} maxLength={2000} defaultValue={f.scopeOut} placeholder="이번에 만들지 않는 것"
-            onChange={(e) => api.setFeature(n.id, { scopeOut: e.target.value })} />
+          <DraftArea id={ids.exc} maxLength={2000} value={f.scopeOut} placeholder="이번에 만들지 않는 것" onSend={(scopeOut) => api.setFeature(n.id, { scopeOut })} />
         </label>
       </div>
       <div className={s.sec}>
@@ -301,7 +328,11 @@ function FeaturePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
                     setCriteria(f.criteria.map((x) => (x.id === c.id ? { ...x, met: e.target.checked } : x)));
                     void api.run(updateReasonCriterion({ spaceId: api.spaceId, id: c.id, met: e.target.checked }));
                   }} />
-                <CriterionText api={api} id={c.id} body={c.body} />
+                <CriterionText key={c.body} body={c.body} onSave={(body) => {
+                  // 화면이 아는 값도 함께 바꾼다. 안 그러면 원래 문장으로 되돌릴 때 "그대로"라며 저장하지 않는다.
+                  setCriteria(f.criteria.map((x) => (x.id === c.id ? { ...x, body } : x)));
+                  void api.run(updateReasonCriterion({ spaceId: api.spaceId, id: c.id, body }));
+                }} />
                 <button type="button" className={s.x} aria-label={`${c.body} 지우기`}
                   onClick={() => { setCriteria(f.criteria.filter((x) => x.id !== c.id)); void api.run(deleteReasonCriterion({ spaceId: api.spaceId, id: c.id })); }}>×</button>
               </li>
@@ -331,13 +362,13 @@ function FeaturePanel({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
 }
 
 /** 완료 기준 문장 고치기. 칸을 떠날 때 한 번만 저장한다. */
-function CriterionText({ api, id, body }: { api: PanelApi; id: string; body: string }) {
+function CriterionText({ body, onSave }: { body: string; onSave: (body: string) => void }) {
   return (
     <input className={s.field} maxLength={200} defaultValue={body} aria-label="완료 기준 문장"
       onBlur={(e) => {
         const v = e.target.value.trim();
         if (!v || v === body) { e.target.value = body; return; }
-        void api.run(updateReasonCriterion({ spaceId: api.spaceId, id, body: v }));
+        onSave(v);
       }} />
   );
 }
@@ -359,7 +390,7 @@ function Sources({ api, node: n }: { api: PanelApi; node: ReasonNode }) {
   }, [open, kind, q, api.spaceId]);
   const link = async (targetId: string) => {
     const r = await api.run(linkReasonSource({ spaceId: api.spaceId, nodeId: n.id, kind, targetId }));
-    if (r && !n.sources.some((x) => x.kind === r.kind && x.targetId === r.targetId)) api.patchNode(n.id, { sources: [...n.sources, r] });
+    if (r) api.patchNode(n.id, ({ sources }) => sources.some((x) => x.kind === r.kind && x.targetId === r.targetId) ? {} : { sources: [...sources, r] });
   };
   const unlink = (src: ReasonNode["sources"][number]) => {
     api.patchNode(n.id, { sources: n.sources.filter((x) => !(x.kind === src.kind && x.targetId === src.targetId)) });

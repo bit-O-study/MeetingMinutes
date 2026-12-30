@@ -19,15 +19,15 @@ type Pen = Answer | "clear";
 
 /** 응답 한 줄은 색과 아이콘 모양 둘 다로 구분한다(색만으로 구분하지 않는다). */
 const PENS: { value: Pen; label: string; icon: typeof Check; on: string }[] = [
-  { value: "yes", label: "가능", icon: Check, on: "bg-ok text-white ring-ok" },
-  { value: "maybe", label: "조건부", icon: Triangle, on: "bg-warn text-white ring-warn" },
-  { value: "no", label: "불가", icon: X, on: "bg-ink-2 text-white ring-ink-2" },
+  { value: "yes", label: "가능", icon: Check, on: "bg-ok text-on-accent ring-ok" },
+  { value: "maybe", label: "조건부", icon: Triangle, on: "bg-warn text-on-accent ring-warn" },
+  { value: "no", label: "불가", icon: X, on: "bg-ink-2 text-on-accent ring-ink-2" },
   { value: "clear", label: "지우기", icon: Eraser, on: "bg-surface-2 text-ink ring-line-2" },
 ];
 const MARK: Record<Answer, { icon: typeof Check; label: string; chip: string }> = {
-  yes: { icon: Check, label: "가능", chip: "bg-ok text-white" },
-  maybe: { icon: Triangle, label: "조건부", chip: "bg-warn text-white" },
-  no: { icon: X, label: "불가", chip: "bg-ink-2 text-white" },
+  yes: { icon: Check, label: "가능", chip: "bg-ok text-on-accent" },
+  maybe: { icon: Triangle, label: "조건부", chip: "bg-warn text-on-accent" },
+  no: { icon: X, label: "불가", chip: "bg-ink-2 text-on-accent" },
 };
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const WORD: Record<"yes" | "maybe" | "no" | "none", string> = { yes: "가능", maybe: "조건부", no: "불가", none: "미응답" };
@@ -79,11 +79,12 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
   const [pen, setPen] = useState<Pen>("yes");
   const [save, setSave] = useState<"idle" | "pending" | "saved" | "error">("idle");
   const [error, setError] = useState("");
-  const [, startTransition] = useTransition();
   /** 아직 저장하지 않은 변경: 날짜 → 바뀐 응답(null 이면 지움) */
   const dirty = useRef(new Map<string, Answer | null>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const painting = useRef(false);
+  /** 마우스로 누른 순간 이미 칠한 날. 뒤따라오는 click이 같은 칸을 다시 뒤집지 않게 한다. */
+  const paintedByMouse = useRef<string | null>(null);
 
   const votes: Votes = useMemo(() => {
     const merged: Votes = {};
@@ -111,7 +112,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
     if (changes.length === 0) return;
     if (preview) return setSave("saved");
     setSave("pending");
-    startTransition(async () => {
+    void (async () => {
       // 저장에 실패하면 그 사이 새로 바꾼 날짜는 건드리지 않고 나머지만 다시 저장 대기열에 넣는다.
       const requeue = () => {
         for (const [day, answer] of changes) if (!dirty.current.has(day)) dirty.current.set(day, answer);
@@ -132,12 +133,20 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
         setError("저장하지 못했어요. 연결을 확인해 주세요.");
         requeue();
       }
-    });
+    })();
   }, [meeting.id, preview, router]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  // 누르자마자 뒤로 가거나 창을 내려도 응답이 남아야 한다. 예전에는 대기 중인 저장을 그냥 버렸다.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush]);
 
   const apply = useCallback(
     (day: string, allowToggle: boolean) => {
@@ -195,7 +204,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
 
         {meeting.status === "confirmed" && meeting.confirmedStart && meeting.confirmedEnd && (
           <section className="flex flex-col gap-4 rounded-3xl bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] p-5 sm:flex-row sm:items-center">
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-ok text-white"><Check className="size-6" strokeWidth={3} /></span>
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-ok text-on-accent"><Check className="size-6" strokeWidth={3} /></span>
             <div className="min-w-0 flex-1">
               <p className="sr-only">확정됨</p>
               <p className="text-xl font-black leading-tight">{whenLabel(meeting.confirmedStart, meeting.confirmedEnd, meeting.confirmedFrom, meeting.confirmedTo)}</p>
@@ -244,7 +253,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
         <div className="min-w-0 overflow-hidden rounded-3xl bg-surface p-2 shadow-sm md:p-4">
           <div role="grid" aria-label="후보 날짜" onPointerUp={() => { painting.current = false; }} onPointerLeave={() => { painting.current = false; }} className="select-none">
             <div role="row" className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-3">
-              {WEEKDAYS.map((w, index) => <div key={w} role="columnheader" className={cn("pb-1.5 pt-1", index === 0 && "text-danger/80")}>{w}</div>)}
+              {WEEKDAYS.map((w, index) => <div key={w} role="columnheader" className={cn("pb-1.5 pt-1", index === 0 && "text-danger")}>{w}</div>)}
             </div>
             <div className="flex flex-col gap-1">
               {weeks.map((weekStart) => (
@@ -269,9 +278,20 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                         title={`${shortDay(day)} · 가능 ${tally.yes} 조건부 ${tally.maybe} 불가 ${tally.no} 미응답 ${tally.none}`}
                         aria-label={`${shortDay(day)}, 가능 ${tally.yes}명 조건부 ${tally.maybe}명 불가 ${tally.no}명 미응답 ${tally.none}명, 내 응답 ${my ? MARK[my].label : "없음"}${conflict ? `, 내 일정 ${conflict.join(", ")}과 겹침` : ""}`}
                         onPointerDown={(event) => {
-                          // 마우스로만 끌어서 칠한다. 터치는 스크롤과 겹치므로 탭만 쓴다.
+                          if (event.button !== 0) return; // 오른쪽·가운데 버튼은 투표가 아니다.
+                          // 마우스로만 끌어서 칠한다. 터치는 누르는 순간에는 스크롤인지 알 수 없어
+                          // 여기서 칠하면 화면을 넘기다가 투표가 된다. 탭은 아래 click에서 처리한다.
                           painting.current = event.pointerType === "mouse";
+                          paintedByMouse.current = painting.current ? day : null;
+                          if (!painting.current) return;
                           apply(day, true);
+                          // 다른 칸이나 달력 밖에서 손을 떼면 click이 오지 않는다. 표시를 남기면 다음 누름이 무시된다.
+                          window.addEventListener("pointerup", () => setTimeout(() => { paintedByMouse.current = null; }, 50), { once: true });
+                        }}
+                        onClick={() => {
+                          const already = paintedByMouse.current === day;
+                          paintedByMouse.current = null;
+                          if (!already) apply(day, true);
                         }}
                         onPointerEnter={(event) => {
                           if (painting.current && event.buttons === 1) apply(day, false);
@@ -300,7 +320,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                           )}
                         </span>
                         <span className="flex items-end justify-between gap-1">
-                          <span className="font-mono text-[1.35rem] font-black leading-none tabular-nums md:text-[1.75rem]">{tally.yes}<span className="text-xs font-bold text-ink-3 max-md:hidden">/{memberIds.length}</span></span>
+                          <span className="font-mono text-[1.35rem] font-black leading-none tabular-nums md:text-[1.75rem]">{tally.yes}<span className="text-xs font-bold text-ink-2 max-md:hidden">/{memberIds.length}</span></span>
                           {best && <Sparkles aria-hidden="true" className="size-4 text-accent md:size-5" />}
                         </span>
                       </button>
@@ -346,7 +366,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                 ))}
               </ol>
             )}
-            {polling && !canManage && <p className="text-center text-xs text-ink-3">확정은 만든 사람이나 스페이스 소유자가 해요.</p>}
+            {polling && !canManage && <p className="text-center text-xs text-ink-3">확정은 만든 사람이나 프로젝트 소유자가 해요.</p>}
           </section>
 
           {waiting.length > 0 && polling && (
@@ -454,12 +474,13 @@ function ConfirmSheet({ window: w, meetingId, members, votes, preview, onClose }
             </p>
           </div>
         )}
-        <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
+        {/* 여러 날 약속은 종일이다. 시각을 받으면 나중에 약속을 고칠 때 말없이 지워진다. */}
+        {w.days.length > 1 ? <p className="text-sm text-ink-3">여러 날 약속은 종일로 잡아요.</p> : <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
           <Clock aria-hidden="true" className="size-5 text-ink-3" />
           <input type="time" aria-label="시작 시각" value={from} onChange={(e) => setFrom(e.target.value)} className={field} />
           <span aria-hidden="true" className="text-ink-3">–</span>
           <input type="time" aria-label="종료 시각" value={to} onChange={(e) => setTo(e.target.value)} className={field} />
-        </div>
+        </div>}
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-surface-2 p-3">
           <FileText aria-hidden="true" className="size-5 text-ink-3" />
           <span className="flex-1 text-sm font-bold">회의록</span>
@@ -470,7 +491,7 @@ function ConfirmSheet({ window: w, meetingId, members, votes, preview, onClose }
           {pending ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="size-5" strokeWidth={3} />}
           확정
         </button>
-        <p className="sr-only">확정하면 스페이스 채팅에 공지가 올라가고, 모든 멤버의 캘린더에 나타나요.</p>
+        <p className="sr-only">확정하면 프로젝트 채팅에 공지가 올라가고, 모든 멤버의 캘린더에 나타나요.</p>
       </div>
     </dialog>
   );

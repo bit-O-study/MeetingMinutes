@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { prosemirrorToYXmlFragment } from "y-prosemirror";
 import type { Schema } from "@tiptap/pm/model";
+import { addTextSlots, stableClientId } from "@/lib/collab/text-slots";
 
 /**
  * 빈 공동 편집 문서에 템플릿을 심는 Yjs 업데이트를 만든다.
@@ -20,13 +21,7 @@ import type { Schema } from "@tiptap/pm/model";
  * 근본 해결은 서버가 방을 처음 열 때 초기 상태를 만들어 두는 것이다(공동 편집 서버 담당).
  */
 export function seedClientId(noteId: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < noteId.length; i++) {
-    hash ^= noteId.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  // Yjs clientID는 uint32. 0은 피한다(일부 도구가 "없음"으로 취급).
-  return (hash >>> 0) || 1;
+  return stableClientId(noteId);
 }
 
 /** 에디터의 Collaboration 확장이 쓰는 조각 이름. Tiptap 기본값이 "default"다. */
@@ -38,6 +33,7 @@ export function templateSeedUpdate(schema: Schema, content: unknown, noteId: str
   // 노드는 에디터의 스키마로 만든다. y-prosemirror의 JSON 변환은 자기 쪽 prosemirror-model을
   // 써서, 번들·테스트 환경에 따라 다른 사본과 섞이면 instanceof 검사에서 깨진다.
   prosemirrorToYXmlFragment(schema.nodeFromJSON(content), seed.getXmlFragment(COLLAB_FIELD));
+  addTextSlots(seed.getXmlFragment(COLLAB_FIELD));
   const update = Y.encodeStateAsUpdate(seed);
   seed.destroy();
   return update;

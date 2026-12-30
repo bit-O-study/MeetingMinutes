@@ -80,15 +80,17 @@ export function PollCreate({ today }: { today: string }) {
   function submit() {
     setError("");
     startTransition(async () => {
-      const result = await createPoll({
-        title, foodType, restaurant, location,
-        rangeStart: start,
-        rangeEnd: end,
-        excluded: excludedDays,
-        respondBy: deadlineIso,
-      });
-      if (!result.ok) return setError(result.message);
-      router.push(`/polls/${result.id}?created=1`);
+      try {
+        const result = await createPoll({
+          title, foodType, restaurant, location,
+          rangeStart: start,
+          rangeEnd: end,
+          excluded: excludedDays,
+          respondBy: deadlineIso,
+        });
+        if (!result.ok) return setError(result.message);
+        router.push(`/polls/${result.id}?created=1`);
+      } catch { setError("투표를 만들지 못했어요. 연결을 확인하고 다시 눌러 주세요."); }
     });
   }
 

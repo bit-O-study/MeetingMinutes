@@ -104,7 +104,7 @@ export function AccessDenied() {
       <span className="empty-mark" aria-hidden="true">—</span>
       <p className="mt-2 text-lg font-extrabold text-ink">접근할 수 없습니다</p>
       <p className="max-w-xs text-sm leading-relaxed text-ink-2">
-        이 노트가 있는 스페이스의 멤버가 아닙니다.
+        주소가 잘못되었거나 볼 수 있는 권한이 없습니다.
       </p>
       <Link
         href="/"

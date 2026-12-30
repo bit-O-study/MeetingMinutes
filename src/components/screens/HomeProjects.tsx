@@ -239,7 +239,7 @@ export function HomeProjects({ userId, projects, initial }: { userId: string; pr
         {[[{ id: "", name: "전체" }, ...(ungrouped.length > 0 ? [{ id: UNGROUPED, name: "미소속" }] : [])], data.folders].filter(group => group.length > 0).map((group, index) => <div key={index} className="flex flex-wrap gap-2" aria-label={index === 0 ? "프로젝트 보기" : "내 폴더"}>{group.map(folder => <button key={folder.id} type="button" data-folder-target={folder.id === UNGROUPED ? "" : folder.id || undefined} aria-pressed={currentFolder === folder.id}
           onClick={() => setSelected(folder.id)}
           className={`flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${folder.id && drag?.target === (folder.id === UNGROUPED ? "" : folder.id) ? "border-accent bg-accent text-on-accent ring-2 ring-accent" : currentFolder === folder.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2"}`}>
-          {index > 0 && <Folder className="size-4 shrink-0" />}<span className="truncate">{folder.name}</span><span className="text-xs opacity-70">{folder.id === UNGROUPED ? ungrouped.length : folder.id ? projects.filter(project => data.assignments[project.id] === folder.id).length : projects.length}</span>
+          {index > 0 && <Folder className="size-4 shrink-0" />}<span className="truncate">{folder.name}</span><span className="text-xs">{folder.id === UNGROUPED ? ungrouped.length : folder.id ? projects.filter(project => data.assignments[project.id] === folder.id).length : projects.length}</span>
         </button>)}</div>)}
       </div>
       {drag && data.assignments[drag.id] && <div data-folder-target="" className="sticky top-[calc(var(--safe-top)+112px)] z-10 rounded-xl border-2 border-dashed border-accent bg-accent-soft p-4 text-center text-sm text-accent">여기에 놓아 그룹에서 꺼내기</div>}
@@ -272,7 +272,7 @@ export function HomeProjects({ userId, projects, initial }: { userId: string; pr
             onClick={event => { if (event.detail !== 0 && suppressClick.current) { event.preventDefault(); suppressClick.current = false; } }}
             style={{ WebkitTouchCallout: "none" }}
             className="project-illustrated-link rounded-2xl flex min-w-0 flex-1 touch-pan-y select-none flex-col gap-3 p-5 focus-visible:outline-2 focus-visible:outline-accent">
-            <div className="project-cover"><Image src={project.kindLabel === "스터디" ? "/images/moa-week-v1.webp" : "/images/moa-notes-v1.webp"} alt="" fill sizes="(max-width: 767px) 100vw, 50vw" /></div>
+            <div className="project-cover"><Image src={project.kindLabel === "스터디" ? "/images/moa-week-v2.webp" : "/images/moa-notes-v2.webp"} alt="" fill sizes="(max-width: 767px) 100vw, 50vw" /></div>
             <div className="flex flex-wrap items-start gap-2 pr-8"><span className="text-xs font-semibold text-ink-3">{project.kindLabel}</span></div>
             <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-sm sm:text-base font-semibold tracking-tight text-ink">{project.name}</h3>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2"><AvatarStack people={project.people} /><span className="truncate text-xs text-ink-3">노트 {project.noteCount} · {project.activityLabel}</span></div>

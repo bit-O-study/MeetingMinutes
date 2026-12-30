@@ -50,7 +50,7 @@ export function Avatar({
       aria-label={name ?? undefined}
       title={name ?? undefined}
       className={cn(
-        "flex flex-none items-center justify-center rounded-full font-medium text-white",
+        "flex flex-none items-center justify-center rounded-full font-medium text-on-accent",
         className,
       )}
       style={{

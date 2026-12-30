@@ -33,7 +33,7 @@ export async function personalTaskItems(status: "open" | "done" | "all", page: n
   const user = await requireUser();
   const condition = and(eq(items.ownerId, user.id), eq(items.kind, "task"), status === "open" ? isNull(items.doneAt) : status === "done" ? isNotNull(items.doneAt) : undefined);
   const [rows, [total]] = await Promise.all([
-    db.select().from(items).where(condition).orderBy(asc(items.doneAt), asc(sql`coalesce(${items.endDate},${items.scheduledDate})`), desc(items.updatedAt), asc(items.id)).limit(50).offset((page - 1) * 50),
+    db.select().from(items).where(condition).orderBy(sql`${items.doneAt} desc nulls first`, asc(sql`coalesce(${items.endDate},${items.scheduledDate})`), desc(items.updatedAt), asc(items.id)).limit(50).offset((page - 1) * 50),
     db.select({ n: count() }).from(items).where(condition),
   ]);
   return { items: rows.map(plannerItem), total: total.n };

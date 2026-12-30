@@ -48,6 +48,12 @@ export function monthOf(iso: string): string {
   return iso.slice(0, 7);
 }
 
+/** 화면이 열 수 있는 달(2000-01~2100-12) 안에서만 옮긴다. 끝에서는 제자리다 — 벗어나면 오늘로 튀었다. */
+export function stepMonth(month: string, offset: number): string {
+  const next = addMonths(month, offset);
+  return next < "2000-01" || next > "2100-12" ? month : next;
+}
+
 export function addMonths(month: string, offset: number): string {
   const date = new Date(`${month}-01T00:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + offset);

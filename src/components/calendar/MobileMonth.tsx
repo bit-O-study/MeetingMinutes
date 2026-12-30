@@ -20,11 +20,12 @@ type Props = {
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 점 모양: 일정=채운 원, 할 일=빈 원, 모임=마름모, 투표 중=점선 원. 색은 레이어. */
-function Dot({ entry, tone }: { entry: CalendarEntry; tone: number }) {
+function Dot({ entry, tone, onAccent }: { entry: CalendarEntry; tone: number; onAccent: boolean }) {
   return (
     <i
       aria-hidden="true"
-      style={layerStyle(tone)}
+      // 고른 날은 바탕이 강조색이라 레이어 색 점이 묻힌다. 글자와 같은 색으로 찍는다.
+      style={onAccent ? undefined : layerStyle(tone)}
       className={cn(
         "block size-[6px]",
         entry.kind === "event" && "rounded-full bg-[var(--c)]",
@@ -45,7 +46,7 @@ export function MobileMonth({ month, weeks, entries, toneOf, selectedDay, today,
     <div role="grid" aria-label={`${month.slice(0, 4)}년 ${Number(month.slice(5))}월 캘린더`} className="px-3 pb-2">
       <div role="row" className="grid grid-cols-7 text-center text-xs font-medium text-ink-3">
         {WEEKDAYS.map((label, index) => (
-          <div key={label} role="columnheader" className={cn("py-2", index === 0 && "text-danger/80")}>{label}</div>
+          <div key={label} role="columnheader" className={cn("py-2", index === 0 && "text-danger")}>{label}</div>
         ))}
       </div>
       {weeks.map((weekStart) => (
@@ -72,7 +73,7 @@ export function MobileMonth({ month, weeks, entries, toneOf, selectedDay, today,
                 <span>{Number(day.slice(8))}</span>
                 <span className="flex h-2 items-center gap-[3px]">
                   {dots.map((entry) => (
-                    <Dot key={entry.id} entry={entry} tone={toneOf(entry.layerId)} />
+                    <Dot key={entry.id} entry={entry} tone={toneOf(entry.layerId)} onAccent={selected} />
                   ))}
                   {extra > 0 && <span aria-hidden="true" className="text-[9px] font-black leading-none">{dots.length + extra}</span>}
                 </span>

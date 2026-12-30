@@ -95,7 +95,7 @@ try {
   await page.screenshot({path:`${output}/timetable-dark-320.png`,fullPage:true});
   await page.setViewportSize({width:1440,height:1000});
   await go("/");
-  await expect(page.locator('img[src*="moa-week-v1"]')).toBeVisible();
+  await expect(page.locator('img[src*="moa-week-v2"]')).toBeVisible();
   await page.screenshot({path:`${output}/home-1440.png`,fullPage:true});
   await context.clearCookies();await go("/login");
   await page.screenshot({path:`${output}/login-1440.png`,fullPage:true});

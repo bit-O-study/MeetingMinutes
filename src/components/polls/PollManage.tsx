@@ -46,9 +46,11 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
   function run(action: () => Promise<PollResult>) {
     setError("");
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) return setError(result.message);
-      router.refresh();
+      try {
+        const result = await action();
+        if (!result.ok) return setError(result.message);
+        router.refresh();
+      } catch { setError("저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
     });
   }
 
@@ -159,7 +161,7 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
                     {Number(day.slice(8))}
                     {isBest && <Star className="size-4 fill-current" aria-hidden />}
                   </span>
-                  <span className="text-xs whitespace-nowrap sm:text-[13px]">{tally.total > 0 ? `${unavailable}/${tally.total}명` : "–"}</span>
+                  <span className="text-xs whitespace-nowrap sm:text-[13px]">{tally.total > 0 ? <>{unavailable}/{tally.total}<span className="max-sm:hidden">명</span></> : "–"}</span>
                 </button>
               );
             }}
@@ -176,8 +178,8 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
               {tally.ranked.slice(0, 3).map((day, index) => (
                 <button key={day} type="button" onClick={() => setSelected(day)} className="flex h-12 items-center gap-3 rounded-xl bg-surface px-3.5 text-left text-[15px] text-ink ring-1 ring-inset ring-line hover:bg-surface-2">
                   <span className="w-6 font-bold text-accent">{index + 1}</span>
-                  <span className="flex-1">{dayLabel(day)}</span>
-                  <span className="text-sm text-ink-2">총 {tally.total}명 중 {tally.total - tally.available[day]}명 안 됨</span>
+                  <span className="flex-1 whitespace-nowrap">{dayLabel(day)}</span>
+                  <span className="whitespace-nowrap text-sm text-ink-2"><span className="max-sm:hidden">총 {tally.total}명 중 </span>{tally.total - tally.available[day]}명 안 됨</span>
                 </button>
               ))}
             </div>
@@ -228,8 +230,8 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
             <fieldset disabled={confirmed || pending} className="flex flex-col gap-3 disabled:opacity-60">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
                 마감 시각 바꾸기
-                <div className="flex gap-2">
-                  <input type="datetime-local" className={cn(fieldClass, "flex-1")} min={`${today}T00:00`} value={dlInput} onChange={(e) => setDlInput(e.target.value)} />
+                <div className="flex flex-wrap gap-2">
+                  <input type="datetime-local" className={cn(fieldClass, "min-w-0 flex-[1_1_11rem]")} min={`${today}T00:00`} value={dlInput} onChange={(e) => setDlInput(e.target.value)} />
                   <button type="button" onClick={applyInput} className={cn(buttonClass("secondary"), "h-11")}>적용</button>
                 </div>
               </label>
@@ -280,7 +282,7 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
                   aria-label={`${p.name} 응답 삭제`}
                   disabled={pending}
                   onClick={() => { if (window.confirm(`${p.name}님의 응답을 삭제할까요?`)) run(() => removeParticipant(poll.id, p.id)); }}
-                  className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-surface-2"
+                  className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 pointer-coarse:size-11"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -294,9 +296,11 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
             onClick={() => {
               if (!window.confirm("투표와 응답을 모두 삭제할까요?")) return;
               startTransition(async () => {
-                const result = await deletePoll(poll.id);
-                if (!result.ok) return setError(result.message);
-                router.push("/polls");
+                try {
+                  const result = await deletePoll(poll.id);
+                  if (!result.ok) return setError(result.message);
+                  router.push("/polls");
+                } catch { setError("삭제하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
               });
             }}
             className={cn(buttonClass("danger", "sm"), "self-start")}

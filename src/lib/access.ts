@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { notes, spaceMembers, spaces } from "@/lib/db/schema";
 import type { MemberRole } from "@/lib/db/schema";
+import { isUuid } from "@/lib/limits";
 
 /**
  * 권한 검사는 전부 이 파일을 통한다.
@@ -33,6 +34,7 @@ export type SpaceAccess = {
 /** 스페이스 멤버인지 확인한다. 아니면 던진다. */
 export const requireSpaceMember = cache(async (spaceId: string): Promise<SpaceAccess> => {
   const user = await requireUser();
+  if (!isUuid(spaceId)) denied();
 
   const [row] = await db
     .select({ space: spaces, role: spaceMembers.role })
@@ -63,6 +65,7 @@ export type NoteAccess = SpaceAccess & { note: typeof notes.$inferSelect };
 /** 노트를 열 때 쓴다. 노트가 속한 스페이스의 멤버십을 확인한다. */
 export const requireNoteAccess = cache(async (noteId: string): Promise<NoteAccess> => {
   const user = await requireUser();
+  if (!isUuid(noteId)) denied();
 
   const [row] = await db
     .select({ note: notes, space: spaces, role: spaceMembers.role })

@@ -137,6 +137,17 @@ test("변경이 없으면 아무 일도 하지 않는다", () => {
   assert.deepEqual(a, b);
 });
 
+test("긴 문구 하나 때문에 다른 할 일까지 막히지 않는다", () => {
+  const parsed = parseDocTaskList([
+    { blockId: "long", body: "가".repeat(1999) + "😀끝", checked: false },
+    { blockId: "short", body: "짧은 일", checked: true },
+  ]);
+  assert.equal(parsed.length, 2);
+  // 이모지 반쪽이 남지 않는다.
+  assert.equal(parsed[0].body, "가".repeat(1999));
+  assert.equal(parsed[1].checked, true);
+});
+
 test("입력 검증: 형식이 틀리면 던지고, 중복 blockId는 앞의 것만 쓴다", () => {
   assert.throws(() => parseDocTaskList("x"));
   assert.throws(() => parseDocTaskList([{ blockId: "", body: "a", checked: false }]));

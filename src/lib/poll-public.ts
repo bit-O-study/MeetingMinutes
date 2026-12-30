@@ -47,7 +47,8 @@ export async function findMyParticipant(poll: Poll): Promise<{ participant: Poll
       .from(pollParticipants)
       .where(and(eq(pollParticipants.pollId, poll.id), eq(pollParticipants.editTokenHash, hashEditToken(value))))
       .limit(1);
-    if (row) return { participant: row, viaAccount: false };
+    // 여럿이 쓰는 브라우저에는 앞사람의 쿠키가 남아 있다. 계정이 붙은 응답은 그 계정으로 들어온 사람만 이어받는다.
+    if (row && (!row.userId || row.userId === userId)) return { participant: row, viaAccount: false };
   }
   return null;
 }

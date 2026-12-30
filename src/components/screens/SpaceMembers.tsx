@@ -45,7 +45,7 @@ export async function SpaceMembers({ spaceId, role, userId, members }: { spaceId
     </section>
     {role === "owner" && <section aria-label="초대 링크 관리" className="space-y-3">
       <h2 className="text-base font-semibold text-ink">초대 링크</h2>
-      <p className="text-xs text-ink-3">링크로 참여한 멤버는 모든 노트와 할 일을 함께 편집합니다. 재발급하면 기존 링크는 회수됩니다.</p>
+      <p className="text-xs text-ink-3">링크로 참여한 멤버는 모든 노트와 할 일을 함께 편집합니다. 링크 관리에서 재발급하면 그 링크는 회수되고 새 링크로 바뀝니다.</p>
       <InviteForm className="flex flex-wrap gap-3" action={async (data: FormData) => {
         "use server";
         await createInviteLink(spaceId, { expiresInDays: expiryDays(data) });

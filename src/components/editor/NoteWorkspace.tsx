@@ -8,12 +8,12 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
-import Collaboration from "@tiptap/extension-collaboration";
+import Collaboration, { isChangeOrigin } from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { renderCollaborationCaret } from "./collaboration-caret";
+import { CollabGuards } from "./CollabGuards";
 import { createCompositionQueue } from "./composition-queue";
 import { resolveCaretColor } from "@/lib/collab/caret-color";
-import { ySyncPluginKey } from "y-prosemirror";
 import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
 
 import { createLatestSync } from "@/lib/latest-sync";
@@ -72,7 +72,7 @@ export function NoteWorkspace({
   initialTasks: Task[];
   members: Member[];
 }) {
-  const { doc, provider, status, syncedAt, peers, persistedAt, pending } = useCollab(noteId, me);
+  const { doc, provider, gate, status, syncedAt, peers, persistedAt, pending } = useCollab(noteId, me);
   const [saveError, setSaveError] = useState("");
   const [taskError, setTaskError] = useState("");
   const [connectionSlow, setConnectionSlow] = useState(false);
@@ -164,6 +164,7 @@ export function NoteWorkspace({
         PasteMarkdown,
         Placeholder.configure({ placeholder: "여기에 적으세요" }),
         Collaboration.configure({ document: doc }),
+        CollabGuards.configure({ gate }),
         ...(provider
           ? [CollaborationCaret.configure({ provider, user: { id: me.id, name: me.name, color: resolveCaretColor(me.color), image: me.image ?? null }, render: renderCollaborationCaret })]
           : []),
@@ -178,14 +179,14 @@ export function NoteWorkspace({
       },
       onUpdate({ editor, transaction }) {
         // 남이 친 글자까지 내가 저장하면 같은 쓰기를 접속자 수만큼 하게 된다.
-        // y-prosemirror가 원격 변경에 남기는 표식으로 걸러낸다.
-        const remote = transaction.getMeta(ySyncPluginKey)?.isChangeOrigin === true;
-        if (remote) return;
+        // 표식은 Tiptap 확장이 쓰는 것으로 읽는다. y-prosemirror의 키는 이름이 달라 늘 비어 있었다.
+        if (isChangeOrigin(transaction)) return;
 
         if (saveTimer.current) clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(function saveWhenReady() {
           if (editor.isDestroyed) return;
           if (editor.view.composing) { saveTimer.current = setTimeout(saveWhenReady, 200); return; }
+          saveTimer.current = null;
           void saveNoteContent(noteId, editor.getJSON()).then(() => setSaveError(""), () => setSaveError("본문 저장에 실패했습니다. 연결을 확인하고 이 창을 유지하세요."));
         }, SAVE_DEBOUNCE_MS);
 
@@ -208,6 +209,32 @@ export function NoteWorkspace({
     editorRef.current = editor;
   }, [editor]);
 
+  /** 내가 한글을 조합하는 동안에는 상대의 변경을 잠깐 붙잡는다(remote-gate.ts). */
+  const committing = useRef(false);
+  useEffect(() => {
+    if (!editor) return;
+    let lastEventAt = 0;
+    const mark = () => { lastEventAt = Date.now(); };
+    const dom = editor.view.dom;
+    const events = ["compositionstart", "compositionupdate", "compositionend"] as const;
+    for (const name of events) dom.addEventListener(name, mark);
+    gate.attach({
+      isComposing: () => !editor.isDestroyed && editor.view.composing,
+      lastEventAt: () => lastEventAt,
+      commit: () => {
+        // 포커스를 잠깐 놓았다 잡으면 브라우저가 키보드에 "이 글자는 끝났다"고 알린다.
+        committing.current = true;
+        dom.blur();
+        dom.focus({ preventScroll: true });
+        committing.current = false;
+      },
+    });
+    return () => {
+      for (const name of events) dom.removeEventListener(name, mark);
+      gate.attach(null);
+    };
+  }, [editor, gate]);
+
   /**
    * 휴대폰 키보드가 올라오면(화면이 줄어들면) 커서 줄을 보이는 곳으로 올린다(2026-10-14).
    * 노트 본문 키보드 문제의 의심 지점 — 키보드가 커서를 덮어 무엇을 치는지 안 보였다.
@@ -219,7 +246,8 @@ export function NoteWorkspace({
     if (!vv) return;
     let frame = 0;
     const follow = () => {
-      if (!editor.isFocused || editor.isDestroyed) return;
+      // 글자 확정용으로 다시 잡은 포커스에는 따라가지 않는다. 읽던 위치가 튄다.
+      if (committing.current || !editor.isFocused || editor.isDestroyed) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => compositionQueue.run("scroll", () => {
         if (!editor.isDestroyed && editor.isFocused) editor.commands.scrollIntoView();
@@ -244,7 +272,9 @@ export function NoteWorkspace({
     if (!editor || seeded.current || !initialContent) return;
     if (!provider?.synced) return;
     seeded.current = true;
-    if (!editor.isEmpty) return;
+    // 글을 모두 지운 노트도 화면으로는 비어 보인다. 거기에 다시 심으면 아무도 치지 않은
+    // 글이 나타난다. 한 번도 쓰인 적 없는 문서에만 심는다.
+    if (!editor.isEmpty || doc.store.clients.size > 0) return;
     try {
       Y.applyUpdate(doc, templateSeedUpdate(editor.schema, initialContent, noteId));
     } catch {
@@ -302,13 +332,40 @@ export function NoteWorkspace({
     };
   }, [noteId, applyDbDone, syncTasks, compositionQueue]);
 
+  /**
+   * 대기 중인 저장을 바로 보낸다. 노트를 떠나거나 창을 내릴 때 쓴다.
+   *
+   * 예전에는 타이머만 지워서, 체크하고 0.6초 안에 나가면 DB에 완료가 남지 않았다.
+   * 다시 열면 DB 값이 본문을 덮어써 방금 한 체크가 풀려 보였다.
+   */
+  const flushPending = useCallback(() => {
+    const current = editorRef.current;
+    if (!current || current.isDestroyed) return;
+    if (taskTimer.current && baseline.current) {
+      clearTimeout(taskTimer.current);
+      taskTimer.current = null;
+      void syncTasks(collectDocTasks(current.state.doc));
+    }
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      void saveNoteContent(noteId, current.getJSON()).catch(() => setSaveError("본문 저장에 실패했습니다. 연결을 확인하고 이 창을 유지하세요."));
+    }
+  }, [noteId, syncTasks]);
+
   useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flushPending(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushPending);
     return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushPending);
+      flushPending();
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (taskTimer.current) clearTimeout(taskTimer.current);
       compositionQueue.cancel();
     };
-  }, [compositionQueue]);
+  }, [compositionQueue, flushPending]);
 
   /** 이력 패널의 "지금 내용"은 편집을 따라가야 한다. 패널이 열려 있을 때만 갱신한다. */
   const [currentDoc, setCurrentDoc] = useState<unknown>(null);
@@ -384,7 +441,7 @@ export function NoteWorkspace({
 
   return (
     <>
-    <NoteHeader {...header} connection={<ConnectionBadge status={status} syncedAt={persistedAt} pending={pending} />} />
+    <NoteHeader {...header} taskCount={tasks.length} connection={<ConnectionBadge status={status} syncedAt={persistedAt} pending={pending} />} />
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-w-0 flex-1 flex-col">
         <div data-testid="note-toolbar" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2 md:px-6">
@@ -501,7 +558,7 @@ function PanelToggle({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors ${
+      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium pointer-coarse:h-11 max-sm:[&>svg]:hidden transition-colors ${
         active ? "bg-accent-soft text-accent" : "text-ink-3 hover:bg-surface-2 hover:text-ink-2"
       }`}
     >

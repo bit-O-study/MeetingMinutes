@@ -203,7 +203,9 @@ export function buildMonths(rangeStart: string, rangeEnd: string): MonthGrid[] {
       cells.push({ day: iso, inRange: iso >= rangeStart && iso <= rangeEnd });
     }
     while (cells.length % 7 !== 0) cells.push(null);
-    months.push({ month: cursor, label: `${y}년 ${m}월`, cells });
+    // 기간이 닿지 않는 주는 뺀다. 12월 31일부터면 빈 네 주를 지나야 첫 날짜가 나왔다.
+    const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+    months.push({ month: cursor, label: `${y}년 ${m}월`, cells: weeks.filter((week) => week.some((cell) => cell?.inRange)).flat() });
     if (cursor === last) break;
     cursor = addDays(`${cursor}-28`, 7).slice(0, 7);
   }

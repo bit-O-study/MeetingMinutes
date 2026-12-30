@@ -37,6 +37,7 @@ import {
   mergeDocStates,
   readAwarenessEntries,
 } from "@/lib/collab/protocol-guard";
+import { repairTextSlots, stableClientId } from "@/lib/collab/text-slots";
 import { db } from "@/lib/db";
 import { docToPlainText } from "@/lib/templates";
 import { noteDocs, noteRevisions, notes, spaceMembers } from "@/lib/db/schema";
@@ -135,6 +136,8 @@ function getRoom(name: string, spaceId: string | null): Room {
     // 정리 중인 같은 방이 있으면 그 저장이 끝난 뒤에 읽는다.
     loaded: (closingRooms.get(name) ?? Promise.resolve()).then(async () => {
       const at = await loadState(name, doc);
+      // 저장 확인(persisted)보다 먼저 채운다. 나중에 채우면 열기만 해도 "저장 중"으로 남는다.
+      repairTextSlots(doc, "default", stableClientId(`slots:${name}`), "db");
       if (at) room.persisted = persistedMessage(doc, at);
     }),
     loadedOk: false,

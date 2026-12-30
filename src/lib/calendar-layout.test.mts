@@ -94,7 +94,7 @@ test("모바일 점: 최대 3개와 남은 개수", () => {
   assert.equal(dayDots(items, "2026-11-11").dots.length, 0);
 });
 
-import { layoutDayBlocks } from "./calendar-layout";
+import { hiddenGroups, layoutDayBlocks, MAX_COLS } from "./calendar-layout";
 
 test("시간표: 겹치는 일정은 나란히, 겹치지 않으면 한 열을 다 쓴다", () => {
   const at = (id: string, from: string, to: string) => entry(id, "2026-11-12", "2026-11-12", { kind: "event", from, to });
@@ -120,4 +120,14 @@ test("시간표: 짧은 일정은 최소 높이로 늘려 계산하고, 시각 �
   const next = entry("n", "2026-11-12", "2026-11-12", { kind: "event", from: "10:30", to: "11:30" });
   const two = layoutDayBlocks([short, next]);
   assert.equal(two[0].cols, 2);
+});
+
+test("겹친 일정이 셋 이상이면 두 칸만 두고 이어지는 묶음마다 개수를 센다", () => {
+  const timed = (id: string, from: string, to: string) => entry(id, "2026-11-12", "2026-11-12", { from, to });
+  const blocks = layoutDayBlocks([
+    timed("a", "10:00", "12:00"), timed("b", "10:00", "12:00"), timed("c", "10:30", "12:00"), timed("d", "11:00", "12:00"),
+    timed("e", "15:00", "16:00"), timed("f", "15:00", "16:00"),
+  ]);
+  assert.deepEqual(hiddenGroups(blocks), [{ startMin: 630, count: 2 }]);
+  assert.equal(blocks.filter((b) => b.col < MAX_COLS).length, 4);
 });

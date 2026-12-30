@@ -43,10 +43,13 @@ export function PollVote({ token, view }: { token: string; view: PublicPollView 
   function submit() {
     setError("");
     startTransition(async () => {
-      const result = await submitVote({ token, name, days: [...marks].sort() });
-      if (!result.ok) return setError(result.message);
-      setDirty(false);
-      router.refresh();
+      // 연결이 끊긴 채 던져지면 오류 화면으로 넘어가 적은 이름과 표시가 사라진다.
+      try {
+        const result = await submitVote({ token, name, days: [...marks].sort() });
+        if (!result.ok) return setError(result.message);
+        setDirty(false);
+        router.refresh();
+      } catch { setError("제출하지 못했어요. 연결을 확인하고 다시 눌러 주세요."); }
     });
   }
 

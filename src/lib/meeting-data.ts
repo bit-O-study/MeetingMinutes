@@ -6,7 +6,8 @@ import { requireSpaceMember } from "@/lib/access";
 import { eachDay } from "@/lib/calendar-dates";
 import { db } from "@/lib/db";
 import { meetingResponses, meetings, personalPlannerItems as items, spaceMembers, users } from "@/lib/db/schema";
-import type { Votes } from "@/lib/meetings";
+import { sortMeetings, type Votes } from "@/lib/meetings";
+import { todayInSeoul } from "@/lib/utils";
 
 export type MeetingSummary = {
   id: string;
@@ -70,8 +71,7 @@ export async function listSpaceMeetings(spaceId: string): Promise<MeetingSummary
     members: memberTotal?.n ?? 0,
     needsMyAnswer: row.status === "polling" && !answeredByMe.has(row.id),
   }));
-  const rank = (m: MeetingSummary) => (m.status === "polling" ? 0 : 1);
-  return summaries.sort((a, b) => rank(a) - rank(b));
+  return sortMeetings(summaries, todayInSeoul());
 }
 
 export type MeetingMember = { id: string; name: string };

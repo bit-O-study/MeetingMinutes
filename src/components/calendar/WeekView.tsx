@@ -2,7 +2,7 @@
 
 import { weekdayLabel } from "@/lib/calendar-dates";
 import type { CalendarEntry } from "@/lib/calendar-entries";
-import { layoutDayBlocks, layoutWeek, weekDays } from "@/lib/calendar-layout";
+import { hiddenGroups, layoutDayBlocks, layoutWeek, MAX_COLS, weekDays } from "@/lib/calendar-layout";
 import { cn } from "@/lib/utils";
 
 import { EntryChip } from "./EntryChip";
@@ -14,6 +14,8 @@ type Props = {
   today: string;
   selectedDay: string;
   onSelectDay: (day: string) => void;
+  /** 접힌 일정을 볼 때. 그날 목록까지 데려간다. */
+  onShowMore: (day: string) => void;
   onOpenEntry: (entry: CalendarEntry) => void;
 };
 
@@ -29,7 +31,7 @@ function isTimedSingle(entry: CalendarEntry): boolean {
  * 데스크톱 주간 보기. 시간이 있는 일정을 실제 길이로 보여 준다.
  * 시간이 겹치는 일정은 같은 열을 나눠 써서(layoutDayBlocks) 서로 가리지 않는다.
  */
-export function WeekView({ weekStart, entries, toneOf, today, selectedDay, onSelectDay, onOpenEntry }: Props) {
+export function WeekView({ weekStart, entries, toneOf, today, selectedDay, onSelectDay, onShowMore, onOpenEntry }: Props) {
   const days = weekDays(weekStart);
   const allDay = layoutWeek(entries.filter((entry) => !isTimedSingle(entry)), weekStart, 5);
   const perDay = days.map((day) => layoutDayBlocks(entries.filter((entry) => isTimedSingle(entry) && entry.start === day), 50));
@@ -110,7 +112,12 @@ export function WeekView({ weekStart, entries, toneOf, today, selectedDay, onSel
               backgroundSize: `100% ${HOUR_PX}px`,
             }}
           >
-            {perDay[index].map((block) => (
+            {hiddenGroups(perDay[index]).map((group) => (
+              <button key={group.startMin} type="button" onClick={() => onShowMore(day)} aria-label={`겹친 일정 ${group.count}개 더 보기`}
+                className="absolute right-1 z-[2] rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-accent"
+                style={{ top: ((group.startMin - startHour * 60) / 60) * HOUR_PX + 3 }}>+{group.count}</button>
+            ))}
+            {perDay[index].filter((block) => block.col < MAX_COLS).map((block) => (
               <EntryChip
                 key={block.entry.id}
                 entry={block.entry}
@@ -122,8 +129,8 @@ export function WeekView({ weekStart, entries, toneOf, today, selectedDay, onSel
                 style={{
                   top: ((block.startMin - startHour * 60) / 60) * HOUR_PX + 1,
                   height: ((block.endMin - block.startMin) / 60) * HOUR_PX - 2,
-                  left: `calc(${(block.col / block.cols) * 100}% + 2px)`,
-                  width: `calc(${100 / block.cols}% - 4px)`,
+                  left: `calc(${(block.col / Math.min(block.cols, MAX_COLS)) * 100}% + 2px)`,
+                  width: `calc(${100 / Math.min(block.cols, MAX_COLS)}% - 4px)`,
                 }}
                 onOpen={onOpenEntry}
               />

@@ -1,5 +1,6 @@
 import { ActionSubmit } from "@/components/screens/ActionSubmit";
 import { renameSpace, deleteSpace } from "@/lib/actions/spaces";
+import { SPACE_NAME_MAX } from "@/lib/limits";
 import styles from "./Form.module.css";
 
 /** 소유자 설정을 멤버 관리와 분리해 노트 목록에서도 바로 찾을 수 있게 한다. */
@@ -11,11 +12,11 @@ export function SpaceOwnerPanel({ spaceId, name }: { spaceId: string; name: stri
         <form className="space-y-2" action={async (data: FormData) => {
           "use server";
           const nextName = String(data.get("name") ?? "").trim();
-          if (!nextName || nextName.length > 120) throw new Error("프로젝트 이름을 1~120자로 입력해 주세요.");
+          if (!nextName || nextName.length > SPACE_NAME_MAX) throw new Error(`프로젝트 이름을 1~${SPACE_NAME_MAX}자로 입력해 주세요.`);
           await renameSpace(spaceId, nextName);
         }}>
           <label htmlFor="rename-space" className={styles.label}>프로젝트 이름</label>
-          <input id="rename-space" name="name" defaultValue={name} required maxLength={120} pattern={".*\\S.*"} title="공백이 아닌 문자를 포함해 1~120자로 입력해 주세요."
+          <input id="rename-space" name="name" defaultValue={name} required maxLength={SPACE_NAME_MAX} pattern={".*\\S.*"} title={`공백이 아닌 문자를 포함해 1~${SPACE_NAME_MAX}자로 입력해 주세요.`}
             className={styles.input} />
           <ActionSubmit>이름 변경</ActionSubmit>
         </form>
