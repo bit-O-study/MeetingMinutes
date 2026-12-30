@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/PendingLink";
+import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState } from "react";
 import { ActionSubmit } from "@/components/screens/ActionSubmit";
 import { SPACE_NAME_MAX } from "@/lib/limits";
@@ -9,7 +10,13 @@ import styles from "./Form.module.css";
 export function CreateSpaceForm({ action }: {
   action: (state: { error: string }, data: FormData) => Promise<{ error: string }>;
 }) {
-  const [state, formAction] = useActionState(action, { error: "" });
+  const [state, formAction] = useActionState(async (previous: { error: string }, data: FormData) => {
+    try { return await action(previous, data); } catch (error) {
+      // 만들고 나서의 이동도 예외로 온다. 그것은 그대로 보내고 연결 실패만 안내로 바꾼다.
+      unstable_rethrow(error);
+      return { error: "만들어졌는지 확인하지 못했습니다. 연결을 확인하고 프로젝트 목록에 없으면 다시 눌러 주세요." };
+    }
+  }, { error: "" });
   // action 속성으로 넘기면 실패했을 때도 React가 입력을 비운다. 고른 용도와 이름을 남긴다.
   return <form action={formAction} onSubmit={(event) => {
     event.preventDefault();

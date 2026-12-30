@@ -35,7 +35,7 @@ export function MonthGrid({ month, weeks, entries, toneOf, selectedDay, today, m
     <div role="grid" aria-label={`${month.slice(0, 4)}년 ${Number(month.slice(5))}월 캘린더`} className="[--cell-h:8rem]">
       <div role="row" className="grid grid-cols-7 gap-x-1 px-3 pb-1 pt-3 text-xs font-bold text-ink-3">
         {WEEKDAYS.map((label, index) => (
-          <div key={label} role="columnheader" className={cn("px-2 py-1.5", index === 0 && "text-danger/80")}>{label}</div>
+          <div key={label} role="columnheader" className={cn("px-2 py-1.5", index === 0 && "text-danger")}>{label}</div>
         ))}
       </div>
       <div role="rowgroup" className="flex flex-col gap-1 px-3 pb-3">

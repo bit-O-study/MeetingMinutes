@@ -8,12 +8,11 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
-import Collaboration from "@tiptap/extension-collaboration";
+import Collaboration, { isChangeOrigin } from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { renderCollaborationCaret } from "./collaboration-caret";
 import { createCompositionQueue } from "./composition-queue";
 import { resolveCaretColor } from "@/lib/collab/caret-color";
-import { ySyncPluginKey } from "y-prosemirror";
 import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
 
 import { createLatestSync } from "@/lib/latest-sync";
@@ -72,7 +71,7 @@ export function NoteWorkspace({
   initialTasks: Task[];
   members: Member[];
 }) {
-  const { doc, provider, status, syncedAt, peers, persistedAt, pending } = useCollab(noteId, me);
+  const { doc, provider, gate, status, syncedAt, peers, persistedAt, pending } = useCollab(noteId, me);
   const [saveError, setSaveError] = useState("");
   const [taskError, setTaskError] = useState("");
   const [connectionSlow, setConnectionSlow] = useState(false);
@@ -178,9 +177,8 @@ export function NoteWorkspace({
       },
       onUpdate({ editor, transaction }) {
         // 남이 친 글자까지 내가 저장하면 같은 쓰기를 접속자 수만큼 하게 된다.
-        // y-prosemirror가 원격 변경에 남기는 표식으로 걸러낸다.
-        const remote = transaction.getMeta(ySyncPluginKey)?.isChangeOrigin === true;
-        if (remote) return;
+        // 표식은 Tiptap 확장이 쓰는 것으로 읽는다. y-prosemirror의 키는 이름이 달라 늘 비어 있었다.
+        if (isChangeOrigin(transaction)) return;
 
         if (saveTimer.current) clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(function saveWhenReady() {
@@ -209,6 +207,32 @@ export function NoteWorkspace({
     editorRef.current = editor;
   }, [editor]);
 
+  /** 내가 한글을 조합하는 동안에는 상대의 변경을 잠깐 붙잡는다(remote-gate.ts). */
+  const committing = useRef(false);
+  useEffect(() => {
+    if (!editor) return;
+    let lastEventAt = 0;
+    const mark = () => { lastEventAt = Date.now(); };
+    const dom = editor.view.dom;
+    const events = ["compositionstart", "compositionupdate", "compositionend"] as const;
+    for (const name of events) dom.addEventListener(name, mark);
+    gate.attach({
+      isComposing: () => !editor.isDestroyed && editor.view.composing,
+      lastEventAt: () => lastEventAt,
+      commit: () => {
+        // 포커스를 잠깐 놓았다 잡으면 브라우저가 키보드에 "이 글자는 끝났다"고 알린다.
+        committing.current = true;
+        dom.blur();
+        dom.focus({ preventScroll: true });
+        committing.current = false;
+      },
+    });
+    return () => {
+      for (const name of events) dom.removeEventListener(name, mark);
+      gate.attach(null);
+    };
+  }, [editor, gate]);
+
   /**
    * 휴대폰 키보드가 올라오면(화면이 줄어들면) 커서 줄을 보이는 곳으로 올린다(2026-10-14).
    * 노트 본문 키보드 문제의 의심 지점 — 키보드가 커서를 덮어 무엇을 치는지 안 보였다.
@@ -220,7 +244,8 @@ export function NoteWorkspace({
     if (!vv) return;
     let frame = 0;
     const follow = () => {
-      if (!editor.isFocused || editor.isDestroyed) return;
+      // 글자 확정용으로 다시 잡은 포커스에는 따라가지 않는다. 읽던 위치가 튄다.
+      if (committing.current || !editor.isFocused || editor.isDestroyed) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => compositionQueue.run("scroll", () => {
         if (!editor.isDestroyed && editor.isFocused) editor.commands.scrollIntoView();
@@ -245,7 +270,9 @@ export function NoteWorkspace({
     if (!editor || seeded.current || !initialContent) return;
     if (!provider?.synced) return;
     seeded.current = true;
-    if (!editor.isEmpty) return;
+    // 글을 모두 지운 노트도 화면으로는 비어 보인다. 거기에 다시 심으면 아무도 치지 않은
+    // 글이 나타난다. 한 번도 쓰인 적 없는 문서에만 심는다.
+    if (!editor.isEmpty || doc.store.clients.size > 0) return;
     try {
       Y.applyUpdate(doc, templateSeedUpdate(editor.schema, initialContent, noteId));
     } catch {

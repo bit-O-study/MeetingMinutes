@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import type { issues } from "@/lib/db/schema";
 import { resolveRawIssue, saveIssue } from "@/lib/actions/issues";
 import { ISSUE_PRIORITIES, ISSUE_STATUSES } from "@/lib/issue-labels";
@@ -17,8 +17,16 @@ type Member = { id: string; name: string | null };
 // 생성 화면과 입력 규격을 공유해 모바일에서도 같은 크기로 읽고 조작한다.
 const input = formStyles.input;
 
+/** 연결이 끊기면 서버 액션이 예외를 던져 화면 전체가 오류로 바뀐다. 안내로 돌려 적던 글을 지킨다. */
+async function saveIssueSafely(state: Awaited<ReturnType<typeof saveIssue>>, form: FormData) {
+  try { return await saveIssue(state, form); } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, message: "저장됐는지 확인하지 못했습니다. 연결을 확인하고 목록에 없으면 다시 눌러 주세요." };
+  }
+}
+
 function IssueForm({ spaceId, members, issue }: { spaceId: string; members: Member[]; issue?: Issue }) {
-  const [state, action, pending] = useActionState(saveIssue, { ok: false, message: "" });
+  const [state, action, pending] = useActionState(saveIssueSafely, { ok: false, message: "" });
   const formRef = useRef<HTMLFormElement>(null);
   // 새 이슈를 등록한 뒤에만 비운다. 실패하면 적던 글이 그대로 남아야 한다.
   useEffect(() => { if (state.ok && !issue) formRef.current?.reset(); }, [state, issue]);
@@ -27,7 +35,9 @@ function IssueForm({ spaceId, members, issue }: { spaceId: string; members: Memb
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     startTransition(() => action(data));
-  }} className="space-y-3">
+  }}>
+    {/* 저장하는 동안 적은 글은 성공 뒤 비울 때 함께 사라진다. 그동안 입력을 잠근다. */}
+    <fieldset disabled={pending} className="min-w-0 space-y-3">
     <input type="hidden" name="spaceId" value={spaceId} />
     {issue && <><input type="hidden" name="id" value={issue.id} /><input type="hidden" name="version" value={issue.version} /></>}
     <label className="block space-y-1 text-sm"><span>제목</span><input name="title" required maxLength={200} defaultValue={issue?.title} className={input} /></label>
@@ -39,6 +49,7 @@ function IssueForm({ spaceId, members, issue }: { spaceId: string; members: Memb
     </div>
     {state.message && <p role={state.ok ? "status" : "alert"} className="text-sm text-ink-2">{state.message}</p>}
     <button disabled={pending} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg md:h-9 bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45">{pending ? "저장 중…" : issue?.status === "raw" ? "실제 이슈로 등록" : issue ? "이슈 수정" : "이슈 등록"}</button>
+    </fieldset>
   </form>;
 }
 

@@ -46,7 +46,7 @@ export function MobileMonth({ month, weeks, entries, toneOf, selectedDay, today,
     <div role="grid" aria-label={`${month.slice(0, 4)}년 ${Number(month.slice(5))}월 캘린더`} className="px-3 pb-2">
       <div role="row" className="grid grid-cols-7 text-center text-xs font-medium text-ink-3">
         {WEEKDAYS.map((label, index) => (
-          <div key={label} role="columnheader" className={cn("py-2", index === 0 && "text-danger/80")}>{label}</div>
+          <div key={label} role="columnheader" className={cn("py-2", index === 0 && "text-danger")}>{label}</div>
         ))}
       </div>
       {weeks.map((weekStart) => (

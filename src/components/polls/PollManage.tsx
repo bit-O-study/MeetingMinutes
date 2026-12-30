@@ -178,8 +178,8 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
               {tally.ranked.slice(0, 3).map((day, index) => (
                 <button key={day} type="button" onClick={() => setSelected(day)} className="flex h-12 items-center gap-3 rounded-xl bg-surface px-3.5 text-left text-[15px] text-ink ring-1 ring-inset ring-line hover:bg-surface-2">
                   <span className="w-6 font-bold text-accent">{index + 1}</span>
-                  <span className="flex-1">{dayLabel(day)}</span>
-                  <span className="text-sm text-ink-2">총 {tally.total}명 중 {tally.total - tally.available[day]}명 안 됨</span>
+                  <span className="flex-1 whitespace-nowrap">{dayLabel(day)}</span>
+                  <span className="whitespace-nowrap text-sm text-ink-2"><span className="max-sm:hidden">총 {tally.total}명 중 </span>{tally.total - tally.available[day]}명 안 됨</span>
                 </button>
               ))}
             </div>

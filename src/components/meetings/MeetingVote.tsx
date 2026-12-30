@@ -253,7 +253,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
         <div className="min-w-0 overflow-hidden rounded-3xl bg-surface p-2 shadow-sm md:p-4">
           <div role="grid" aria-label="후보 날짜" onPointerUp={() => { painting.current = false; }} onPointerLeave={() => { painting.current = false; }} className="select-none">
             <div role="row" className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-3">
-              {WEEKDAYS.map((w, index) => <div key={w} role="columnheader" className={cn("pb-1.5 pt-1", index === 0 && "text-danger/80")}>{w}</div>)}
+              {WEEKDAYS.map((w, index) => <div key={w} role="columnheader" className={cn("pb-1.5 pt-1", index === 0 && "text-danger")}>{w}</div>)}
             </div>
             <div className="flex flex-col gap-1">
               {weeks.map((weekStart) => (
@@ -316,7 +316,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                           )}
                         </span>
                         <span className="flex items-end justify-between gap-1">
-                          <span className="font-mono text-[1.35rem] font-black leading-none tabular-nums md:text-[1.75rem]">{tally.yes}<span className="text-xs font-bold text-ink-3 max-md:hidden">/{memberIds.length}</span></span>
+                          <span className="font-mono text-[1.35rem] font-black leading-none tabular-nums md:text-[1.75rem]">{tally.yes}<span className="text-xs font-bold text-ink-2 max-md:hidden">/{memberIds.length}</span></span>
                           {best && <Sparkles aria-hidden="true" className="size-4 text-accent md:size-5" />}
                         </span>
                       </button>

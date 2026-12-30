@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
 import { resolveCaretColor } from "./caret-color";
 import { MSG_PERSISTED, matchesPersistenceProof, readPersistence } from "./persistence";
+import { createRemoteGate, type RemoteGate } from "./remote-gate";
 
 /**
  * 공동 편집 연결.
@@ -56,6 +59,7 @@ const ROOM_GRACE_MS = 1000;
 type Room = {
   doc: Y.Doc;
   provider: WebsocketProvider | null;
+  gate: RemoteGate;
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => Snapshot;
   setUser: (me: CollabUser) => void;
@@ -112,6 +116,22 @@ function createRoom(noteId: string, me: CollabUser): Room {
     // 혼자 편집해도 응답을 받아 30초 무응답 판정으로 재접속하지 않게 한다.
     resyncInterval: 10_000,
   });
+
+  // 상대의 글(0)과 커서(1)는 문을 거친다. 한글 조합 중에 줄이 다시 그려지면
+  // 치지 않은 글자가 생긴다(remote-gate.ts).
+  const gate = createRemoteGate();
+  for (const type of [0, 1]) {
+    const handle = provider.messageHandlers[type];
+    provider.messageHandlers[type] = (encoder, decoder, target, emitSynced, messageType) => {
+      const body = decoding.readTailAsUint8Array(decoder).slice();
+      // 상대가 내 상태를 묻는 메시지(동기화 1단계)는 문서를 바꾸지 않고 답이 필요하다. 바로 처리한다.
+      if (type === 0 && body[0] === 0) {
+        handle(encoder, decoding.createDecoder(body), target, emitSynced, messageType);
+        return;
+      }
+      gate.run(() => handle(encoding.createEncoder(), decoding.createDecoder(body), target, emitSynced, messageType));
+    };
+  }
 
   let snapshot: Snapshot = INITIAL;
   let refs = 0;
@@ -191,6 +211,7 @@ function createRoom(noteId: string, me: CollabUser): Room {
   const teardown = () => {
     if (rooms.get(noteId) !== room) return;
     rooms.delete(noteId);
+    gate.clear();
     provider.off("status", onStatus);
     provider.off("sync", onSync);
     provider.off("connection-close", onClose);
@@ -205,6 +226,7 @@ function createRoom(noteId: string, me: CollabUser): Room {
   const room: Room = {
     doc,
     provider,
+    gate,
     getSnapshot: () => snapshot,
     setUser,
     subscribe: (listener) => {
@@ -236,6 +258,7 @@ function emptyRoom(): Room {
   serverRoom ??= {
     doc: new Y.Doc(),
     provider: null,
+    gate: createRemoteGate(),
     getSnapshot: () => INITIAL,
     setUser: () => {},
     subscribe: () => () => {},
@@ -273,5 +296,5 @@ export function useCollab(noteId: string, me: CollabUser) {
     () => INITIAL,
   );
 
-  return { doc: room.doc, provider: room.provider, status, syncedAt, peers, persistedAt, pending };
+  return { doc: room.doc, provider: room.provider, gate: room.gate, status, syncedAt, peers, persistedAt, pending };
 }

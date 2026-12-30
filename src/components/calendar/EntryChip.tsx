@@ -65,7 +65,7 @@ export function EntryChip({ entry, tone, wrap, lines = 2, shortTime = false, con
         {time && wrap && <span className="block whitespace-nowrap font-mono text-[11px] text-ink-2">{time}</span>}
       </span>
       {time && !wrap && <span className="shrink-0 font-mono text-[11px] text-ink-2">{time}</span>}
-      {entry.overdue && !entry.done && <AlarmClock aria-label="지연" className="mt-px size-3.5 shrink-0 text-danger max-xl:hidden" />}
+      {entry.overdue && !entry.done && <AlarmClock aria-label="지연" className={cn("mt-px size-3.5 shrink-0 text-danger max-xl:hidden", wrap && "max-2xl:hidden")} />}
     </>
   );
   const merged: CSSProperties = { ...layerStyle(tone), ...style };

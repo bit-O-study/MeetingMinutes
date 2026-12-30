@@ -33,7 +33,7 @@ function DateBadge({ meeting }: { meeting: MeetingSummary }) {
     return (
       <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] text-center leading-none">
         <span>
-          <span className="block text-[11px] font-bold text-ok">{Number(meeting.confirmedStart.slice(5, 7))}월 {weekdayLabel(meeting.confirmedStart)}</span>
+          <span className="block text-[11px] font-bold text-ink-2">{Number(meeting.confirmedStart.slice(5, 7))}월 {weekdayLabel(meeting.confirmedStart)}</span>
           <span className="mt-1 block text-[1.45rem] font-black tabular-nums">{Number(meeting.confirmedStart.slice(8))}</span>
         </span>
       </span>
