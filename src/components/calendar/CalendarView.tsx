@@ -265,7 +265,7 @@ export function CalendarView({ data, linkTargets, view, anchorDay, preview = fal
           {/* 큰 화면: 월 격자(768px~) / 주간 시간표(1024px~, 칸이 좁으면 겹친 일정을 읽을 수 없다) */}
           <div className={cn("hidden", isWeek ? "lg:block" : "md:block")}>
             {isWeek ? (
-              <WeekView weekStart={weekStart} entries={entries} toneOf={toneOf} today={today} selectedDay={selectedDay} onSelectDay={setSelectedDay} onShowMore={(day) => { setSelectedDay(day); dayListRef.current?.scrollIntoView({ block: "start" }); }} onOpenEntry={open} />
+              <WeekView weekStart={weekStart} entries={entries} toneOf={toneOf} today={today} selectedDay={selectedDay} onSelectDay={setSelectedDay} onShowMore={(day) => { setSelectedDay(day); requestAnimationFrame(() => dayListRef.current?.scrollIntoView({ block: "start" })); }} onOpenEntry={open} />
             ) : (
               <MonthGrid month={month} weeks={weeks} entries={entries} toneOf={toneOf} selectedDay={selectedDay} today={today} onSelectDay={setSelectedDay} onOpenEntry={open} />
             )}

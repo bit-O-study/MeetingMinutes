@@ -11,6 +11,7 @@ import TaskList from "@tiptap/extension-task-list";
 import Collaboration, { isChangeOrigin } from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { renderCollaborationCaret } from "./collaboration-caret";
+import { CollabGuards } from "./CollabGuards";
 import { createCompositionQueue } from "./composition-queue";
 import { resolveCaretColor } from "@/lib/collab/caret-color";
 import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
@@ -163,6 +164,7 @@ export function NoteWorkspace({
         PasteMarkdown,
         Placeholder.configure({ placeholder: "여기에 적으세요" }),
         Collaboration.configure({ document: doc }),
+        CollabGuards.configure({ gate }),
         ...(provider
           ? [CollaborationCaret.configure({ provider, user: { id: me.id, name: me.name, color: resolveCaretColor(me.color), image: me.image ?? null }, render: renderCollaborationCaret })]
           : []),

@@ -41,7 +41,11 @@ function useDraft(value: string, send: (text: string) => void, keep: boolean) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   const [origin, setOrigin] = useState(value);
-  if (seen !== value) { setSeen(value); setText(value); }
+  if (seen !== value) {
+    setSeen(value); setText(value);
+    // 내가 친 글이 아니라 동료의 글이 들어온 것이다. 되돌릴 때 동료 글을 지우지 않게 기준을 옮긴다.
+    if (value !== text) setOrigin(value);
+  }
   return {
     value: text,
     onChange: (e: { target: { value: string } }) => { setText(e.target.value); if (!keep || e.target.value.trim()) send(e.target.value); },
