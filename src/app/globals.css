@@ -28,7 +28,7 @@
   --safe-bottom: 0px;
 }
 
-/* 브랜드(로고) 색 — 앱 아이콘과 같은 값. 라이트·다크 공통이라 한 번만 정의한다. */
+/* 브랜드 색. --logo-* 는 로고 글자색으로, 어두운 화면에서는 아래에서 밝은 값으로 바꾼다. */
 :root {
   --brand-1: rgb(73 50 242);
   --brand-2: rgb(255 190 55);
@@ -36,6 +36,8 @@
   --brand-spark: rgb(73 166 237);
   --brand-ground: rgb(29 23 112);
   --brand-paper: rgb(255 255 255);
+  --logo-mo: rgb(20 48 92);
+  --logo-a: rgb(255 107 74);
 }
 
 
@@ -87,6 +89,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --logo-mo: rgb(221 240 251);
+    --logo-a: rgb(255 132 104);
     --ground: oklch(0.18 0.012 270);
     --surface: oklch(0.225 0.014 270);
     --surface-2: oklch(0.275 0.018 270);
@@ -132,6 +136,8 @@
 }
 
 :root[data-theme="dark"] {
+    --logo-mo: rgb(221 240 251);
+    --logo-a: rgb(255 132 104);
 --ground: oklch(0.18 0.012 270);
     --surface: oklch(0.225 0.014 270);
     --surface-2: oklch(0.275 0.018 270);

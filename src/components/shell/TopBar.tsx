@@ -17,7 +17,7 @@ export function TopBar({
 }) {
   return (
     <header className="app-topbar">
-      <Link href="/" aria-label="moa 홈" className="app-brand flex items-center">
+      <Link href="/" aria-label="모아 홈" className="app-brand flex items-center">
         <Logo />
       </Link>
       <SearchButton className="app-search flex min-w-0 items-center gap-2 text-sm text-ink-2" />

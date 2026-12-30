@@ -33,7 +33,7 @@ export default async function JoinPage({ params, searchParams }: {
   }
 
   return <main className={styles.invite}>
-    <Logo />
+    <Logo size={42} />
     <Card className={`${styles.inviteCard} space-y-5`}>
       <p className="text-sm text-ink-2">프로젝트 초대</p>
       <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{invite.spaceName}</h1>
