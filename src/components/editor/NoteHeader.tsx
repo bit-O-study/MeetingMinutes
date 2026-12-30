@@ -105,7 +105,7 @@ export function NoteHeader({
         <details ref={menuRef} className="relative shrink-0">
           <summary
             aria-label="노트 메뉴"
-            className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink [&::-webkit-details-marker]:hidden"
+            className="flex size-8 pointer-coarse:size-11 cursor-pointer list-none items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink [&::-webkit-details-marker]:hidden"
           >
             <MoreHorizontal className="size-4" />
           </summary>
@@ -150,7 +150,7 @@ export function NoteHeader({
           <div className="flex items-center gap-2">
             <dt className="text-ink-3">상태</dt>
             <dd>
-              <button type="button" onClick={toggleStatus} disabled={pending} title="상태 바꾸기" className="whitespace-nowrap">
+              <button type="button" onClick={toggleStatus} disabled={pending} title="상태 바꾸기" className="whitespace-nowrap pointer-coarse:min-h-11">
                 <NoteStatusBadge status={status} />
               </button>
             </dd>

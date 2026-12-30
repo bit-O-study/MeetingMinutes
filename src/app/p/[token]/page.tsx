@@ -10,6 +10,7 @@
  * 이 페이지에는 앱 셸이 없다 — 사이드바가 붙으면 남의 스페이스 목록이 보인다.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LogoMark } from "@/components/ui/Logo";
 
 import { ReadOnlyNote } from "@/components/ReadOnlyNote";
@@ -65,6 +66,7 @@ function Unavailable() {
       <p className="max-w-xs text-sm leading-relaxed text-ink-2">
         만료되었거나 회수된 링크입니다. 공유한 분에게 새 링크를 요청하세요.
       </p>
+      <Link href="/" className="mt-2 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">모아 홈으로</Link>
     </div>
   );
 }

@@ -73,7 +73,7 @@ function Card({ meeting, spaceId, today }: { meeting: MeetingSummary; spaceId: s
         {meeting.status === "polling" ? (
           <ProgressRing done={meeting.responded} total={meeting.members} />
         ) : (
-          <span role="img" aria-label={past ? "지난 모임" : "확정"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ok text-white"><Check aria-hidden="true" className="size-5" strokeWidth={3} /></span>
+          <span role="img" aria-label={past ? "지난 모임" : "확정"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ok text-on-accent"><Check aria-hidden="true" className="size-5" strokeWidth={3} /></span>
         )}
       </Link>
     </li>

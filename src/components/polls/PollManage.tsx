@@ -161,7 +161,7 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
                     {Number(day.slice(8))}
                     {isBest && <Star className="size-4 fill-current" aria-hidden />}
                   </span>
-                  <span className="text-xs whitespace-nowrap sm:text-[13px]">{tally.total > 0 ? `${unavailable}/${tally.total}명` : "–"}</span>
+                  <span className="text-xs whitespace-nowrap sm:text-[13px]">{tally.total > 0 ? <>{unavailable}/{tally.total}<span className="max-sm:hidden">명</span></> : "–"}</span>
                 </button>
               );
             }}
@@ -230,8 +230,8 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
             <fieldset disabled={confirmed || pending} className="flex flex-col gap-3 disabled:opacity-60">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
                 마감 시각 바꾸기
-                <div className="flex gap-2">
-                  <input type="datetime-local" className={cn(fieldClass, "flex-1")} min={`${today}T00:00`} value={dlInput} onChange={(e) => setDlInput(e.target.value)} />
+                <div className="flex flex-wrap gap-2">
+                  <input type="datetime-local" className={cn(fieldClass, "min-w-0 flex-[1_1_11rem]")} min={`${today}T00:00`} value={dlInput} onChange={(e) => setDlInput(e.target.value)} />
                   <button type="button" onClick={applyInput} className={cn(buttonClass("secondary"), "h-11")}>적용</button>
                 </div>
               </label>
@@ -282,7 +282,7 @@ export function PollManage({ poll, today, created, projects = [] }: { poll: Owne
                   aria-label={`${p.name} 응답 삭제`}
                   disabled={pending}
                   onClick={() => { if (window.confirm(`${p.name}님의 응답을 삭제할까요?`)) run(() => removeParticipant(poll.id, p.id)); }}
-                  className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-surface-2"
+                  className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 pointer-coarse:size-11"
                 >
                   <Trash2 className="size-4" />
                 </button>

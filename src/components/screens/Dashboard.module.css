@@ -1,7 +1,9 @@
 .home { width:100%; max-width:var(--page-width); margin:0 auto; padding:40px var(--page-gutter) 48px; color:var(--ink); letter-spacing:-.02em; }
 .settings { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:50%; color:var(--accent); background:var(--accent-soft); }
 .hero { position:relative; isolation:isolate; overflow:hidden; margin-bottom:28px; border:1px solid var(--line); border-radius:22px; background:var(--accent-soft); }
-.heroImage { object-fit:cover; object-position:center; z-index:-2; }
+.heroImage { object-fit:cover; object-position:center; z-index:-2; filter:brightness(var(--photo-dim)); }
+/* 휴대폰은 위 막대에 이미 설정 버튼이 있다. */
+@media(max-width:767px) { .greeting .settings { display:none; } }
 .hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,var(--accent-soft) 30%,color-mix(in srgb,var(--accent-soft) 94%,transparent) 44%,transparent 78%); }
 .heroCopy { padding:32px 36px; max-width:65%; }
 .heroCopy small { font-size:11px; letter-spacing:.08em; color:var(--accent); }

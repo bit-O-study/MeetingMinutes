@@ -1,3 +1,4 @@
+import { ActiveTabInView } from "@/components/screens/ActiveTabInView";
 import { MeetingsTab } from "@/components/meetings/MeetingsTab";
 import { ProjectChat } from "@/components/screens/ProjectChat";
 import { ChatOverview } from "@/components/screens/ChatOverview";
@@ -92,6 +93,7 @@ export default async function SpacePage({ params, searchParams }: PageProps<"/s/
             className={cn("relative px-3 py-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent",
               tab === item.value ? "text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent" : "text-ink-3 hover:text-ink-2")}>{item.label}</Link>
         ))}
+        <ActiveTabInView key={tab} />
       </nav>
 
       {tab === "meetings" && <MeetingsTab spaceId={spaceId} query={query} />}

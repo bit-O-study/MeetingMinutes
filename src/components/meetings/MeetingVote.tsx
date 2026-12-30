@@ -19,15 +19,15 @@ type Pen = Answer | "clear";
 
 /** 응답 한 줄은 색과 아이콘 모양 둘 다로 구분한다(색만으로 구분하지 않는다). */
 const PENS: { value: Pen; label: string; icon: typeof Check; on: string }[] = [
-  { value: "yes", label: "가능", icon: Check, on: "bg-ok text-white ring-ok" },
-  { value: "maybe", label: "조건부", icon: Triangle, on: "bg-warn text-white ring-warn" },
-  { value: "no", label: "불가", icon: X, on: "bg-ink-2 text-white ring-ink-2" },
+  { value: "yes", label: "가능", icon: Check, on: "bg-ok text-on-accent ring-ok" },
+  { value: "maybe", label: "조건부", icon: Triangle, on: "bg-warn text-on-accent ring-warn" },
+  { value: "no", label: "불가", icon: X, on: "bg-ink-2 text-on-accent ring-ink-2" },
   { value: "clear", label: "지우기", icon: Eraser, on: "bg-surface-2 text-ink ring-line-2" },
 ];
 const MARK: Record<Answer, { icon: typeof Check; label: string; chip: string }> = {
-  yes: { icon: Check, label: "가능", chip: "bg-ok text-white" },
-  maybe: { icon: Triangle, label: "조건부", chip: "bg-warn text-white" },
-  no: { icon: X, label: "불가", chip: "bg-ink-2 text-white" },
+  yes: { icon: Check, label: "가능", chip: "bg-ok text-on-accent" },
+  maybe: { icon: Triangle, label: "조건부", chip: "bg-warn text-on-accent" },
+  no: { icon: X, label: "불가", chip: "bg-ink-2 text-on-accent" },
 };
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const WORD: Record<"yes" | "maybe" | "no" | "none", string> = { yes: "가능", maybe: "조건부", no: "불가", none: "미응답" };
@@ -204,7 +204,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
 
         {meeting.status === "confirmed" && meeting.confirmedStart && meeting.confirmedEnd && (
           <section className="flex flex-col gap-4 rounded-3xl bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] p-5 sm:flex-row sm:items-center">
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-ok text-white"><Check className="size-6" strokeWidth={3} /></span>
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-ok text-on-accent"><Check className="size-6" strokeWidth={3} /></span>
             <div className="min-w-0 flex-1">
               <p className="sr-only">확정됨</p>
               <p className="text-xl font-black leading-tight">{whenLabel(meeting.confirmedStart, meeting.confirmedEnd, meeting.confirmedFrom, meeting.confirmedTo)}</p>
@@ -362,7 +362,7 @@ export function MeetingVote({ detail, spaceId, preview = false }: Props) {
                 ))}
               </ol>
             )}
-            {polling && !canManage && <p className="text-center text-xs text-ink-3">확정은 만든 사람이나 스페이스 소유자가 해요.</p>}
+            {polling && !canManage && <p className="text-center text-xs text-ink-3">확정은 만든 사람이나 프로젝트 소유자가 해요.</p>}
           </section>
 
           {waiting.length > 0 && polling && (
@@ -487,7 +487,7 @@ function ConfirmSheet({ window: w, meetingId, members, votes, preview, onClose }
           {pending ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="size-5" strokeWidth={3} />}
           확정
         </button>
-        <p className="sr-only">확정하면 스페이스 채팅에 공지가 올라가고, 모든 멤버의 캘린더에 나타나요.</p>
+        <p className="sr-only">확정하면 프로젝트 채팅에 공지가 올라가고, 모든 멤버의 캘린더에 나타나요.</p>
       </div>
     </dialog>
   );

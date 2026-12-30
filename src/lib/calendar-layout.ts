@@ -155,3 +155,17 @@ export function layoutDayBlocks(entries: CalendarEntry[], minMinutes = 45): DayB
   if (cluster.length > 0) flush();
   return blocks;
 }
+
+/** 주간 시간표에서 나란히 놓는 최대 칸 수. 셋부터는 제목을 읽을 수 없어 "+N"으로 접는다. */
+export const MAX_COLS = 2;
+
+/** 접힌 일정을 시간이 이어지는 묶음끼리 세어 "+N" 하나씩으로 만든다. */
+export function hiddenGroups(blocks: DayBlock[]): { startMin: number; count: number }[] {
+  const groups: { startMin: number; endMin: number; count: number }[] = [];
+  for (const block of blocks.filter((b) => b.col >= MAX_COLS).sort((a, b) => a.startMin - b.startMin)) {
+    const last = groups.at(-1);
+    if (last && block.startMin < last.endMin) { last.count += 1; last.endMin = Math.max(last.endMin, block.endMin); }
+    else groups.push({ startMin: block.startMin, endMin: block.endMin, count: 1 });
+  }
+  return groups.map(({ startMin, count }) => ({ startMin, count }));
+}

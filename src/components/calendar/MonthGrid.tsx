@@ -94,6 +94,7 @@ export function MonthGrid({ month, weeks, entries, toneOf, selectedDay, today, m
                   entry={segment.entry}
                   tone={toneOf(segment.entry.layerId)}
                   wrap={segment.col0 === segment.col1 && !segment.contLeft && !segment.contRight}
+                  shortTime
                   contLeft={segment.contLeft}
                   contRight={segment.contRight}
                   style={{ gridColumn: `${segment.col0 + 1} / ${segment.col1 + 2}`, gridRow: segment.lane + 2 }}

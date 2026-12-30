@@ -653,14 +653,14 @@ export function ReasonWeb({ spaceId, spaceName, initial }: { spaceId: string; sp
     <div className={cn(s.page, full && s.full)}>
       <header className={s.head}>
         <Link href={`/s/${spaceId}`} className={s.back}>← {spaceName}</Link>
-        <h1>논리 거미줄</h1>
+        <h1>기획 거미줄</h1>
         <span className={cn(s.tiny, s.mobileHide)}>카드 {counts.all} · 삼단논법 {st.syllogisms.length}</span>
         <span className={s.status} data-state={saving} role="status">{saving === "saving" ? "저장 중…" : saving === "error" ? "저장 실패 · 다시 불러왔어요" : "자동 저장됨"}</span>
       </header>
 
       <div className={s.work}>
         <div ref={cvRef} className={cn(s.cv, dragging === "pan" && s.grabbing, linkMode && s.linking)} tabIndex={-1}
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label="논리 거미줄 캔버스">
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label="기획 거미줄 캔버스">
           <div className={s.world} style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.z})` }}>
             <Edges state={st} box={box} related={related} flags={flags} />
             {Object.values(st.nodes).map((n) => (

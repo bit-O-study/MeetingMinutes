@@ -16,7 +16,7 @@ export type MeetingResult = { ok: true; id?: string; message?: string } | { ok: 
 /** 한 스페이스에서 동시에 열어 둘 수 있는 투표 수. 응답할 사람이 지치지 않게 한다. */
 const MAX_OPEN_POLLS = 20;
 const NOT_FOUND: MeetingResult = { ok: false, message: "모임을 찾을 수 없습니다." };
-const FORBIDDEN: MeetingResult = { ok: false, message: "만든 사람이나 스페이스 소유자만 할 수 있어요." };
+const FORBIDDEN: MeetingResult = { ok: false, message: "만든 사람이나 프로젝트 소유자만 할 수 있어요." };
 
 type MeetingRow = typeof meetings.$inferSelect;
 

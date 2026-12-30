@@ -31,7 +31,7 @@ export async function saveIssue(_previous: IssueState, form: FormData): Promise<
   if (values.assigneeId) {
     const [member] = await db.select({ id: spaceMembers.userId }).from(spaceMembers)
       .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, values.assigneeId))).limit(1);
-    if (!member) return { ok: false, message: "이 스페이스의 멤버에게만 배정할 수 있습니다." };
+    if (!member) return { ok: false, message: "이 프로젝트의 멤버에게만 배정할 수 있습니다." };
   }
   if (id) {
     const changed = await db.update(issues).set({ ...values, originalBody: sql`coalesce(${issues.originalBody}, case when ${issues.status} = 'raw' then ${issues.body} else null end)`, updatedAt: new Date(), version: sql`${issues.version} + 1` })
@@ -57,5 +57,5 @@ export async function resolveRawIssue(_previous: IssueState, form: FormData): Pr
   if (!changed.length) return { ok: false, message: "이슈가 이미 변경되었거나 삭제되었습니다. 새로고침 후 확인하세요." };
   revalidatePath(`/s/${spaceId}`);
   revalidatePath("/", "layout");
-  return { ok: true, message: operation === "delete" ? "미가공 이슈를 삭제했습니다. 채팅 원문은 유지됩니다." : "완료 처리했습니다. 해결됨 탭에서 확인할 수 있습니다." };
+  return { ok: true, message: operation === "delete" ? "검토 대기 항목을 삭제했습니다. 채팅 원문은 유지됩니다." : "완료 처리했습니다. 해결됨 탭에서 확인할 수 있습니다." };
 }

@@ -114,10 +114,12 @@ test("월 격자: 2026-12 는 화요일 시작, 여러 달에 걸친 기간", ()
   assert.equal(dec.label, "2026년 12월");
   assert.equal(dec.cells.length % 7, 0);
   assert.equal(dec.cells.findIndex((c) => c?.day === "2026-12-01"), 2);
+  assert.equal(buildMonths("2026-12-31", "2027-01-02")[0].cells.length, 7, "기간이 닿지 않는 주는 그리지 않는다");
   const months = buildMonths("2026-12-20", "2027-02-03");
   assert.deepEqual(months.map((m) => m.month), ["2026-12", "2027-01", "2027-02"]);
   const dec2 = months[0].cells.filter(Boolean);
-  assert.equal(dec2.find((c) => c!.day === "2026-12-19")!.inRange, false);
+  assert.equal(dec2.find((c) => c!.day === "2026-12-26")!.inRange, true);
   assert.equal(dec2.find((c) => c!.day === "2026-12-20")!.inRange, true);
+  assert.equal(dec2.some((c) => c!.day === "2026-12-19"), false);
   assert.equal(months[2].cells.find((c) => c?.day === "2027-02-04")!.inRange, false);
 });
