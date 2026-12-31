@@ -59,6 +59,18 @@ export const appointmentUpdateInput = z
   .strict()
   .superRefine(checkTimes);
 
+/**
+ * 날짜를 그대로 둔 수정에서 저장할 시각.
+ *
+ * 예전에는 여러 날 약속에도 시각을 둘 수 있었다. 지금 입력창은 여러 날이면 시각을 비워 보내므로,
+ * 그대로 저장하면 메모만 고쳐도 시각이 지워지고 "약속 변경" 알림까지 나갔다.
+ */
+export function timesToSave(next: Times, before: { start: string | null; end: string | null; from: string | null; to: string | null }) {
+  const sameDays = next.start === before.start && next.end === before.end;
+  if (sameDays && next.start !== next.end && next.from === null) return { from: before.from, to: before.to };
+  return { from: next.from, to: next.to };
+}
+
 export const attendanceInput = z
   .object({ meetingId: z.string().uuid(), answer: z.enum(["yes", "maybe", "no"]) })
   .strict();

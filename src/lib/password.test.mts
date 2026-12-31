@@ -30,6 +30,9 @@ test("로그인 뒤에는 내부 초대 또는 메모 생성 경로로만 복귀
   const notePath = "/s/772ff139-122e-4194-bd0e-dad974d025ef/new";
   assert.equal(loginReturnTo(notePath), notePath);
   for (const path of [notePath + "?next=//evil.example", "/s/../login/new", "/s/not-a-uuid/new", notePath + "/../../login"]) assert.equal(loginReturnTo(path), "/");
+  const space = "/s/772ff139-122e-4194-bd0e-dad974d025ef";
+  for (const path of [space, `${space}?tab=notes`, `${space}/n/772ff139-122e-4194-bd0e-dad974d025ef`, "/calendar?view=week&day=2026-12-30", "/search?q=%EB%A9%94%EB%AA%A8", "/tasks"]) assert.equal(loginReturnTo(path), path);
+  for (const path of [`${space}/files`, `${space}//evil.example`, "/tasks/", "/tasks#//evil", "/tasks?u=https://evil.example", "/tasks\n", `/search?q=${"a".repeat(500)}`]) assert.equal(loginReturnTo(path), "/");
   for (const input of ["https://evil.example", "//evil.example", "/\\evil.example", "/join/../login", "/join/%2f%2fevil.example", "/login", undefined, ["/join/abc"]]) {
     assert.equal(loginReturnTo(input), "/");
   }

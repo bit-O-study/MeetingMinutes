@@ -9,9 +9,8 @@ import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import Collaboration, { isChangeOrigin } from "@tiptap/extension-collaboration";
-import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { renderCollaborationCaret } from "./collaboration-caret";
-import { CollabGuards } from "./CollabGuards";
+import { CollabGuards, PeerCaret, receiveRemote } from "./CollabGuards";
 import { createCompositionQueue } from "./composition-queue";
 import { resolveCaretColor } from "@/lib/collab/caret-color";
 import { History, ListChecks, MessageSquare, Share2 } from "lucide-react";
@@ -166,7 +165,7 @@ export function NoteWorkspace({
         Collaboration.configure({ document: doc }),
         CollabGuards.configure({ gate }),
         ...(provider
-          ? [CollaborationCaret.configure({ provider, user: { id: me.id, name: me.name, color: resolveCaretColor(me.color), image: me.image ?? null }, render: renderCollaborationCaret })]
+          ? [PeerCaret.configure({ provider, user: { id: me.id, name: me.name, color: resolveCaretColor(me.color), image: me.image ?? null }, render: renderCollaborationCaret })]
           : []),
       ],
       editorProps: {
@@ -221,6 +220,7 @@ export function NoteWorkspace({
     gate.attach({
       isComposing: () => !editor.isDestroyed && editor.view.composing,
       lastEventAt: () => lastEventAt,
+      around: (apply) => receiveRemote(editor, apply),
       commit: () => {
         // 포커스를 잠깐 놓았다 잡으면 브라우저가 키보드에 "이 글자는 끝났다"고 알린다.
         committing.current = true;

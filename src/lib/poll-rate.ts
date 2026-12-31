@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { lt, sql } from "drizzle-orm";
 
+import { addressFrom } from "@/lib/client-address";
 import { db } from "@/lib/db";
 import { authAttempts } from "@/lib/db/schema";
 
@@ -23,8 +24,7 @@ export function pollRateKey(tokenHash: string, address: string): string {
 }
 
 export async function clientAddress(): Promise<string> {
-  const requestHeaders = await headers();
-  return process.env.VERCEL ? requestHeaders.get("x-vercel-forwarded-for") ?? "unknown" : "local";
+  return addressFrom(await headers());
 }
 
 /** 한도 안이면 true. 호출할 때마다 한 번 센다. */

@@ -15,6 +15,8 @@ const child = spawn(process.execPath, ["--require", path.join(__dirname, "next-l
   stdio: ["inherit", "inherit", "inherit", "ipc"], windowsHide: true,
 });
 const server = http.createServer((req, res) => {
+  // 접속 주소 헤더는 같은 서버의 Cloudflare 터널이 붙인 것만 믿는다(lib/client-address.ts).
+  if (!/^(::ffff:)?127.|^::1$/.test(req.socket.remoteAddress ?? "")) delete req.headers["cf-connecting-ip"];
   const proxy = http.request({ hostname: "127.0.0.1", port: upstreamPort, path: req.url, method: req.method, headers: req.headers }, (reply) => {
     res.writeHead(reply.statusCode ?? 502, reply.headers);
     reply.pipe(res);
