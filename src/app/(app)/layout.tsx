@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -10,6 +11,7 @@ import { listMySpaces } from "@/lib/access";
 import { listFavoriteNotes } from "@/lib/favorites";
 import { pendingResponses } from "@/lib/inbox-data";
 import { auth } from "@/lib/auth";
+import { loginReturnTo, PATH_HEADER } from "@/lib/login-input";
 import { db } from "@/lib/db";
 import { notes, spaceMembers, spaces, tasks } from "@/lib/db/schema";
 import { recordVisit } from "@/lib/visits";
@@ -18,7 +20,11 @@ import { plannerSummary } from "@/lib/planner-data";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
-  if (!session?.user?.id) redirect("/login");
+  if (!session?.user?.id) {
+    // 받은 링크를 열었다가 로그인하면 그 화면으로 돌아가게 한다.
+    const returnTo = loginReturnTo((await headers()).get(PATH_HEADER));
+    redirect(returnTo === "/" ? "/login" : `/login?${new URLSearchParams({ returnTo })}`);
+  }
 
   const user = {
     id: session.user.id,

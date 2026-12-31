@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appointmentInput, weeklyDates } from "./appointments";
+import { appointmentInput, timesToSave, weeklyDates } from "./appointments";
 
 const base = { spaceId: "3f0e8a52-6f0a-4c47-9d0b-1c2f6a1f5b10", title: "스터디", location: "", memo: "", start: "2026-12-10", end: "2026-12-10", from: "19:00", to: "21:00", createNote: false };
 const ok = (patch: object) => appointmentInput.safeParse({ ...base, ...patch }).success;
@@ -30,4 +30,13 @@ test("매주 반복: 첫 회차를 포함해 7일 간격이고 달·해를 넘�
   assert.equal(ok({ repeatWeeks: 12 }), true);
   assert.equal(ok({ repeatWeeks: 13 }), false);
   assert.equal(ok({ repeatWeeks: 0 }), false);
+});
+
+test("여러 날 약속은 날짜를 그대로 두면 예전 시각을 지킨다", () => {
+  const before = { start: "2026-12-10", end: "2026-12-11", from: "10:00", to: "18:00" };
+  const days = { start: "2026-12-10", end: "2026-12-11", from: null, to: null };
+  assert.deepEqual(timesToSave(days, before), { from: "10:00", to: "18:00" });
+  assert.deepEqual(timesToSave({ ...days, end: "2026-12-12" }, before), { from: null, to: null });
+  // 하루 약속을 종일로 바꾸는 것은 그대로 받는다
+  assert.deepEqual(timesToSave({ ...days, end: "2026-12-10" }, { ...before, end: "2026-12-10" }), { from: null, to: null });
 });

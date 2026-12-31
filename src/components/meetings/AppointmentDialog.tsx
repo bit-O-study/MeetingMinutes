@@ -131,7 +131,7 @@ export function AppointmentDialog({ spaceId, today, mode = "direct", day, editin
               <label className={LABEL}>끝나는 날<input type="date" required min={start} max={start ? addDays(start, 6) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={FIELD} /></label>
             </div>
             {multiDay ? (
-              <p className="text-xs text-ink-3">여러 날 약속은 종일로 잡아요.</p>
+              <p className="text-xs text-ink-3">{editing?.from && editing.start === start && editing.end === end ? `정해 둔 시각(${editing.from}–${editing.to})은 그대로 둡니다. 날짜를 바꾸면 종일이 돼요.` : "여러 날 약속은 종일로 잡아요."}</p>
             ) : (
               <>
                 {!allDay && (

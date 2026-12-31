@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: {
         <h1>{registering ? "함께 기록을 시작해요" : "다시 만나서 반가워요"}</h1>
         <p className="text-sm leading-relaxed text-ink-2">{registering ? "계정을 만들고 팀의 기록을 모아 보세요." : "계정으로 로그인하세요."}</p>
       </div>
-      {returnTo !== "/" && <p className="text-sm text-ink-2">{returnTo.startsWith("/join/") ? "로그인 후 초대받은 프로젝트 참여를 이어갑니다." : "로그인 후 메모 만들기를 이어갑니다."}</p>}
+      {returnTo !== "/" && <p className="text-sm text-ink-2">{returnTo.startsWith("/join/") ? "로그인 후 초대받은 프로젝트 참여를 이어갑니다." : returnTo.endsWith("/new") ? "로그인 후 메모 만들기를 이어갑니다." : "로그인하면 열려던 화면으로 이동합니다."}</p>}
       {message && <p role="alert" className="rounded-2xl ring-1 ring-inset ring-line bg-ground px-3 py-2 text-sm text-warn">{message}</p>}
       <form action={registering ? passwordSignUp : passwordSignIn} className="space-y-4">
         <input type="hidden" name="returnTo" value={returnTo} />

@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { requireSpaceMember, type SpaceAccess } from "@/lib/access";
-import { appointmentInput, appointmentUpdateInput, attendanceInput, weeklyDates } from "@/lib/appointments";
+import { appointmentInput, appointmentUpdateInput, attendanceInput, timesToSave, weeklyDates } from "@/lib/appointments";
 import { dayRangeLabel, daysInclusive, shortDay } from "@/lib/calendar-dates";
 import { db } from "@/lib/db";
 import { meetingResponses, meetings, projectMessages, spaces } from "@/lib/db/schema";
@@ -102,7 +102,8 @@ export async function updateAppointment(input: unknown): Promise<MeetingResult> 
 
   const dateChanged = data.start !== meeting.confirmedStart || data.end !== meeting.confirmedEnd;
   if (dateChanged && data.start < todayInSeoul()) return { ok: false, message: "지난 날짜로는 옮길 수 없어요." };
-  const announce = dateChanged || data.from !== meeting.confirmedFrom || data.to !== meeting.confirmedTo || data.location !== meeting.location;
+  const { from, to } = timesToSave(data, { start: meeting.confirmedStart, end: meeting.confirmedEnd, from: meeting.confirmedFrom, to: meeting.confirmedTo });
+  const announce = dateChanged || from !== meeting.confirmedFrom || to !== meeting.confirmedTo || data.location !== meeting.location;
 
   const changed = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -113,8 +114,8 @@ export async function updateAppointment(input: unknown): Promise<MeetingResult> 
         memo: data.memo,
         confirmedStart: data.start,
         confirmedEnd: data.end,
-        confirmedFrom: data.from,
-        confirmedTo: data.to,
+        confirmedFrom: from,
+        confirmedTo: to,
         ...(dateChanged ? { windowStart: data.start, windowEnd: data.end, spanDays: daysInclusive(data.start, data.end) } : {}),
         version: sql`${meetings.version} + 1`,
         updatedAt: new Date(),
@@ -127,7 +128,7 @@ export async function updateAppointment(input: unknown): Promise<MeetingResult> 
       await tx.delete(meetingResponses).where(and(eq(meetingResponses.meetingId, meeting.id), eq(meetingResponses.day, data.start)));
     }
     if (announce) {
-      const lines = [`[약속 변경] ${data.title}`, whenText(data.start, data.end, data.from, data.to)];
+      const lines = [`[약속 변경] ${data.title}`, whenText(data.start, data.end, from, to)];
       if (data.location) lines.push(`장소 ${data.location}`);
       if (dateChanged) lines.push(`날짜가 바뀌었어요. 참석 여부를 다시 알려 주세요: /s/${meeting.spaceId}/m/${meeting.id}`);
       await postChat(tx, meeting.spaceId, access.userId, lines);

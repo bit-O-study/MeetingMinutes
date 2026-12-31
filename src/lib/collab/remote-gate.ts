@@ -26,6 +26,8 @@ export type CompositionSource = {
   lastEventAt: () => number;
   /** 조합 중인 글자를 확정한다. */
   commit: () => void;
+  /** 상대 변경을 반영하는 순간을 감싼다. 앞뒤를 비교해 뒷정리할 때 쓴다. */
+  around?: (apply: () => void) => void;
 };
 
 export function createRemoteGate(now: () => number = Date.now) {
@@ -34,13 +36,15 @@ export function createRemoteGate(now: () => number = Date.now) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let committedAt: number | null = null;
 
+  const apply = (work: () => void) => { if (source?.around) source.around(work); else work(); };
+
   function flush() {
     if (timer) clearTimeout(timer);
     timer = null;
     committedAt = null;
     const ready = jobs;
     jobs = [];
-    for (const job of ready) job();
+    if (ready.length) apply(() => { for (const job of ready) job(); });
   }
 
   function mustWait(): boolean {
@@ -66,7 +70,7 @@ export function createRemoteGate(now: () => number = Date.now) {
   return {
     /** 순서를 지켜 실행한다. 앞에 밀린 것이 있으면 그 뒤에 선다. */
     run(job: () => void) {
-      if (!jobs.length && !mustWait()) { job(); return; }
+      if (!jobs.length && !mustWait()) { apply(job); return; }
       jobs.push(job);
       timer ??= setTimeout(tick, POLL_MS);
     },

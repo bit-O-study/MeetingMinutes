@@ -9,6 +9,7 @@ import { sessions, users } from "@/lib/db/schema";
 import { hashSessionToken, isHashedSessionToken } from "@/lib/token-store";
 import { loginInput, loginReturnTo, registrationInput } from "@/lib/login-input";
 import { allowAuthAttempt, authenticatePasswordUser, clearAuthAttempts, registerPasswordUser } from "@/lib/password-auth";
+import { addressFrom } from "@/lib/client-address";
 import { sessionCookie } from "@/lib/session-cookie";
 
 function fail(mode: "login" | "register", error: string, returnTo: string): never {
@@ -43,8 +44,7 @@ async function submit(formData: FormData, mode: "login" | "register") {
   let userId: string | null = null;
   let error: string | null = null;
   const requestHeaders = await headers();
-  // Vercel이 덮어쓰는 주소만 신뢰한다. 다른 호스트에서는 공통 제한을 적용한다.
-  const address = process.env.VERCEL ? requestHeaders.get("x-vercel-forwarded-for") ?? "unknown" : "local";
+  const address = addressFrom(requestHeaders);
   try {
     if (!await allowAuthAttempt(parsed.data.email, address)) {
       error = "limited";
